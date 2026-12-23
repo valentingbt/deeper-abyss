@@ -12,7 +12,7 @@ set -euo pipefail
 REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
 # The theme and the scripts must come from the same version, so both are pinned to it.
 # Set by scripts/set-version.sh.
-BRANCH="${ABYSS_BRANCH:-v1.0.3}"
+BRANCH="${ABYSS_BRANCH:-v1.0.4}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 REPO_URL="https://github.com/${REPO}"
 

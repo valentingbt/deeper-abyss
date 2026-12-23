@@ -5126,6 +5126,96 @@ body:has(header.MuiAppBar-root) #itemDetailPage {
     }
 }
 
+/* TVs: Jellyfin brings the button in use to the middle of the screen, so the page opens scrolled by
+   as much as Play is below it. Everything above Play is kept short, and the credits go below it:
+   the logo or the title stays in sight. */
+@media (min-width: 760.02px) {
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage {
+        --abyss-logo: 130px;
+        --abyss-top: 20px;
+    }
+
+    /* Less to show: lower on the picture */
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage:not(:has(.detailLogo:not(.hide))) {
+        --abyss-top: min(90px, 7vh);
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage #itemBackdrop#itemBackdrop {
+        height: var(--abyss-top) !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .detailLogo {
+        height: var(--abyss-logo) !important;
+        margin-bottom: 16px !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .infoWrapper {
+        margin-bottom: 0.6em !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview {
+        margin-bottom: 1em !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview.detail-clamp-text {
+        -webkit-line-clamp: 3 !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage:has(.tagline:not(.hide, :empty)):has(.overview-expand:not(.hide)) .overview.detail-clamp-text {
+        -webkit-line-clamp: 2 !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview p:first-child {
+        margin-top: 0 !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview p:last-child {
+        margin-bottom: 0 !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview-controls {
+        margin: -0.7em 0 0.4em calc(4vw - 1em) !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview-expand {
+        margin: 0 !important;
+        padding: 0.35em 1em !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .mainDetailButtons .btnPlay {
+        padding-block: 0.6em !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .abyss-key {
+        order: 42;
+        margin: 1em 0 0 4vw;
+    }
+}
+
+@media (min-width: 760.02px) and (max-height: 800px) {
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage {
+        --abyss-logo: 76px;
+        --abyss-top: 12px;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .detailLogo {
+        margin-bottom: 8px !important;
+    }
+
+    /* The facts on one line */
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage :is(.infoWrapper, .overview) {
+        max-width: 64vw !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage :is(.tagline, .nameContainer > .originalTitle) {
+        display: none !important;
+    }
+
+    .layout-tv:is(.abyss-details-ready.abyss-details-image, :where(:not(.abyss-details-ready)):has(.backgroundContainer.withBackdrop)) #itemDetailPage .overview.detail-clamp-text {
+        -webkit-line-clamp: 2 !important;
+    }
+}
+
 /* Below 1000 px, and on tablets, Jellyfin has no full-page backdrop. The picture is on
    #itemBackdrop instead (put there by Jellyfin on tablets, by spotlight-loader.js in a desktop
    window): show it behind the whole page, with the same shades as on a large screen. */

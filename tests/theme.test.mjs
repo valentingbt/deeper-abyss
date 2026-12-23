@@ -117,3 +117,13 @@ test('people pages: same names in the script and the theme, nothing shown withou
   // display: none would make Jellyfin Enhanced load its whole list
   assert.doesNotMatch(theme, /je-scroll-sentinel {\s*display: none/);
 });
+
+test('TV film pages: the space above Play stays short, and the credits come after it', () => {
+  const start = theme.indexOf('/* TVs: Jellyfin brings the button in use to the middle of the screen');
+  const tv = theme.slice(start, theme.indexOf('/* Below 1000 px, and on tablets', start));
+  assert.ok(start > 0 && tv.length > 0);
+  assert.match(tv, /#itemBackdrop#itemBackdrop {\s*height: var\(--abyss-top\) !important/);
+  assert.match(tv, /\.abyss-key {\s*order: 42/);
+  // Only TVs
+  for (const line of tv.split('\n')) if (/#itemDetailPage/.test(line)) assert.match(line, /^\s*\.layout-tv:is\(/);
+});
