@@ -80,3 +80,38 @@ test('detail pages with a backdrop never fall back to the classic layout', async
   const classic = theme.match(/\/\* Desktop layout in a narrow window:[\s\S]*?\/\* =====/)[0];
   assert.doesNotMatch(classic, /\.layout-desktop(?!:not\(\.abyss-details-image\))/);
 });
+
+test('modern top bar: name on the left, libraries in a centred pill', async () => {
+  const loader = await readFile(new URL('../scripts/spotlight/spotlight-loader.js', import.meta.url), 'utf8');
+  // Equal outer columns centre the pill; they shrink to their content when room is short
+  assert.match(theme, /grid-template-columns: minmax\(max-content, 1fr\) repeat\(var\(--abyss-nav-count\), minmax\(3\.5rem, max-content\)\) minmax\(max-content, 1fr\);/);
+  // Jellyfin shows up to 11 entries after the name: "Favorites", 9 libraries, or 8 and "More"
+  for (let n = 2; n <= 11; n += 1) {
+    assert.ok(theme.includes(`:nth-child(${n + 1}):last-child) {\n    --abyss-nav-count: ${n};`), `${n} entries`);
+  }
+  // The button of the apps and the menu of phones are never doubled
+  assert.match(loader, /bar\.querySelector\(":scope > \.MuiIconButton-root"\)\) return;/);
+  assert.match(theme, /\.abyss-back {\s*display: none;/);
+});
+
+test('pages without a picture: the portrait never slides under the bar', () => {
+  // The space above the name follows the height of the portrait at every width.
+  const heights = [...theme.matchAll(/\.layout-mobile:not\(\.abyss-details-image\)\.abyss-details-ready #itemDetailPage #itemBackdrop \{\s*height: ([^;]+);/g)].map(m => m[1]);
+  assert.equal(heights.length, 2);
+  for (const h of heights) assert.match(h, /^max\(12\.4rem, var\(--abyss-portrait\) \* 1\.5/);
+});
+
+test('people pages: same names in the script and the theme, nothing shown without the theme', async () => {
+  const loader = await readFile(new URL('../scripts/spotlight/spotlight-loader.js', import.meta.url), 'utf8');
+  for (const name of ['abyss-portrait', 'abyss-person-facts', 'abyss-row-buttons']) {
+    assert.ok(loader.includes(`extra("${name}")`), `${name} is hidden unless the theme lays it out`);
+    assert.ok(theme.includes(`.abyss-person #itemDetailPage .${name}`) || theme.includes(`> .${name}`), name);
+  }
+  for (const name of ['abyss-row-fits', 'abyss-row-end', 'abyss-portrait-shown', 'abyss-person-plain']) {
+    assert.ok(theme.includes(`.${name}`), name);
+  }
+  // TVs keep the classic page
+  assert.match(loader, /classList\.toggle\(PERSON, [^;]*!root\.classList\.contains\("layout-tv"\)\)/);
+  // display: none would make Jellyfin Enhanced load its whole list
+  assert.doesNotMatch(theme, /je-scroll-sentinel {\s*display: none/);
+});

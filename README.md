@@ -26,6 +26,8 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 <img src="docs/screenshots/episodes.webp" alt="Series page with its list of episodes" width="100%">
 
+**Actor and director pages.** A large portrait fades into the page, next to the name, age and biography. Their titles in your library come right below, in one row.
+
 **Settings.** The menu and its pages are laid out like the account page of a streaming service. A Save bar appears only when you have changed something.
 
 <img src="docs/screenshots/settings.webp" alt="Playback settings with the unsaved changes bar" width="100%">
@@ -35,6 +37,8 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 <img src="docs/screenshots/phone.webp" alt="Home, film, episodes and settings on a phone" width="100%">
 
 <img src="docs/screenshots/tv.webp" alt="Film page on a TV" width="100%">
+
+**Top bar.** In Jellyfin's modern interface, the logo sits on the left and the tabs in a centred pill.
 
 **Also:** the banner speaks English, French, Spanish and German, and the highlight slides from one tab to the next.
 
@@ -47,7 +51,7 @@ If you already use Abyss, run this installer on top of it: it replaces Abyss and
 ### Linux and macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.0.1/setup.sh -o setup.sh
+curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.0.2/setup.sh -o setup.sh
 sudo bash setup.sh
 ```
 
@@ -56,7 +60,7 @@ sudo bash setup.sh
 In PowerShell, opened with **Run as administrator**:
 
 ```powershell
-irm https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.0.1/setup.ps1 | iex
+irm https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.0.2/setup.ps1 | iex
 ```
 
 ### Docker, or by hand
@@ -95,7 +99,7 @@ Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
 **Slow device?** Add the light version on the line after the theme. It reduces blur, shadows and motion:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.0.1/styles/abyss-lite.css');
+@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.0.2/styles/abyss-lite.css');
 ```
 
 **Plugins.** Styles for [Jellyfin Enhanced and Media Bar Enhanced](SETUP.md#plugins) are included.

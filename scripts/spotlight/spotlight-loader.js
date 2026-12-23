@@ -1122,6 +1122,8 @@
 //   .abyss-backdrop-own      layers that belong to the item shown, abyss.css hides the others
 //   .abyss-details-image     (html) the item has a backdrop: streaming-style layout right away
 //   .abyss-details-pending   (html) not known yet: abyss.css keeps the content out of sight
+//   .abyss-person            (html) an actor or a director, on computers, phones and tablets: large
+//                            portrait, a line of facts, and the titles in rows that scroll sideways
 // In a desktop window narrower than 1000 px Jellyfin loads no backdrop at all: it is put on
 // #itemBackdrop here, the way Jellyfin does it on phones and tablets.
 // The guard and ready classes are only set while this script can answer; without them
@@ -1134,6 +1136,13 @@
   var IMAGE = "abyss-details-image";
   var PENDING = "abyss-details-pending";
   var OWN = "abyss-backdrop-own";
+  var PERSON = "abyss-person";
+  var TEXT = {
+    en: { age: "{n} years old", one: "1 title in your library", many: "{n} titles in your library", back: "Previous", next: "Next" },
+    fr: { age: "{n} ans", one: "1 titre dans ta bibliothèque", many: "{n} titres dans ta bibliothèque", back: "Précédent", next: "Suivant" },
+    es: { age: "{n} años", one: "1 título en tu biblioteca", many: "{n} títulos en tu biblioteca", back: "Anterior", next: "Siguiente" },
+    de: { age: "{n} Jahre alt", one: "1 Titel in deiner Bibliothek", many: "{n} Titel in deiner Bibliothek", back: "Zurück", next: "Weiter" },
+  };
   var WIDE = 1000; // width from which Jellyfin loads the backdrops itself
   var root = document.documentElement;
   var known = {}; // item id -> { owners: ids whose backdrops Jellyfin may show, image: has one }
@@ -1201,8 +1210,135 @@
     image.src = url;
   }
 
+  function text(key, n) {
+    var lang = (root.lang || "en").slice(0, 2).toLowerCase();
+    return (TEXT[lang] || TEXT.en)[key].replace("{n}", n);
+  }
+
+  function el(tag, className) {
+    var node = document.createElement(tag);
+    node.className = className;
+    return node;
+  }
+
+  // Out of sight unless abyss.css lays it out
+  function extra(className) {
+    var node = el("div", className);
+    node.hidden = true;
+    return node;
+  }
+
+  // Age, or the years of birth and death; place of birth; number of titles in the library
+  function facts(item) {
+    var born = item.PremiereDate ? new Date(item.PremiereDate) : null;
+    var died = item.EndDate ? new Date(item.EndDate) : null;
+    var now = new Date();
+    var place = ((item.ProductionLocations || [])[0] || "").split(",").map(function (part) { return part.trim(); }).filter(Boolean);
+    var titles = (item.MovieCount || 0) + (item.SeriesCount || 0);
+    var list = [];
+    if (born && died) list.push([born.getFullYear() + " – " + died.getFullYear(), born.toLocaleDateString() + " – " + died.toLocaleDateString()]);
+    else if (born) {
+      var birthday = now.getMonth() > born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() >= born.getDate());
+      list.push([text("age", now.getFullYear() - born.getFullYear() - (birthday ? 0 : 1)), born.toLocaleDateString()]);
+    }
+    // "Manhattan, New York City, New York, USA": the town and the country are enough
+    if (place.length) list.push([place.length > 2 ? place[0] + ", " + place[place.length - 1] : place.join(", "), place.join(", ")]);
+    if (titles) list.push([text(titles > 1 ? "many" : "one", titles), ""]);
+    return list;
+  }
+
+  function rowEnds(row) {
+    var section = row.parentNode;
+    var left = Math.abs(row.scrollLeft); // negative in languages written from right to left
+    var room = row.scrollWidth - row.clientWidth;
+    var buttons = section.querySelectorAll(".abyss-row-button");
+    section.classList.toggle("abyss-row-fits", room < 8);
+    // Jellyfin Enhanced loads more titles when the end of its list is in sight
+    section.classList.toggle("abyss-row-end", room - left < row.clientWidth);
+    if (buttons.length === 2) {
+      buttons[0].disabled = left < 8;
+      buttons[1].disabled = room - left < 8;
+    }
+  }
+
+  function rows(shown) {
+    Array.prototype.forEach.call(shown.querySelectorAll("#childrenContent .itemsContainer, .jellyseerr-person-discovery-section > .itemsContainer"), function (row) {
+      var section = row.parentNode;
+      if (!section.querySelector(".abyss-row-buttons")) {
+        var buttons = extra("abyss-row-buttons");
+        ["back", "next"].forEach(function (way) {
+          var button = el("button", "abyss-row-button");
+          button.type = "button";
+          button.title = text(way);
+          button.setAttribute("aria-label", button.title);
+          button.appendChild(el("span", "material-icons chevron_" + (way === "back" ? "left" : "right"))).setAttribute("aria-hidden", "true");
+          button.addEventListener("click", function () {
+            var turn = getComputedStyle(row).direction === "rtl" ? -1 : 1;
+            row.scrollBy({ left: (way === "back" ? -1 : 1) * turn * row.clientWidth * 0.8, behavior: "smooth" });
+          });
+          buttons.appendChild(button);
+        });
+        section.insertBefore(buttons, row);
+        row.addEventListener("scroll", function () { rowEnds(row); }, { passive: true });
+      }
+      rowEnds(row);
+    });
+  }
+
+  function arrange(shown) {
+    if (!root.classList.contains(PERSON)) return;
+    // Jellyfin decides on "Show more" when it fills the page, maybe before this layout is there
+    var overview = shown.querySelector(".overview.detail-clamp-text");
+    var more = shown.querySelector(".overview-expand");
+    if (overview && more && overview.clientHeight) more.classList.toggle("hide", overview.scrollHeight - overview.clientHeight <= 2);
+    rows(shown);
+  }
+
+  function drawPerson(api, id, item) {
+    var wrapper = page && page.querySelector(".detailPageWrapperContainer");
+    var info = page && page.querySelector(".infoWrapper");
+    if (!wrapper || !info) return;
+    var portrait = wrapper.querySelector(".abyss-portrait");
+    var line = wrapper.querySelector(".abyss-person-facts");
+    if (!portrait) {
+      portrait = wrapper.insertBefore(extra("abyss-portrait"), wrapper.firstChild);
+      line = info.parentNode.insertBefore(extra("abyss-person-facts"), info.nextSibling);
+      var shown = page;
+      var planned = 0;
+      new MutationObserver(function () {
+        if (!planned) planned = requestAnimationFrame(function () { planned = 0; arrange(shown); });
+      }).observe(wrapper, { childList: true, subtree: true });
+    }
+    line.replaceChildren.apply(line, facts(item).map(function (fact) {
+      var node = el("span", "");
+      node.textContent = fact[0];
+      if (fact[1] && fact[1] !== fact[0]) node.title = fact[1];
+      return node;
+    }));
+    var tag = (item.ImageTags || {}).Primary;
+    var url = tag ? api.getScaledImageUrl(id, { type: "Primary", tag: tag, maxWidth: 1000, quality: 90 }) : "";
+    if (portrait.getAttribute("data-url") !== url) {
+      portrait.setAttribute("data-url", url);
+      portrait.classList.remove("abyss-portrait-shown");
+      portrait.style.backgroundImage = "";
+      if (url) {
+        var image = new Image();
+        image.onload = function () {
+          if (portrait.getAttribute("data-url") !== url) return;
+          portrait.style.backgroundImage = "url(" + JSON.stringify(url) + ")";
+          // A small photo is not blown up to the size of the others
+          portrait.style.setProperty("--abyss-photo", image.naturalWidth * 1.6 + "px");
+          portrait.classList.add("abyss-portrait-shown");
+        };
+        image.src = url;
+      }
+    }
+    root.classList.toggle(PERSON + "-plain", !url);
+    arrange(page);
+  }
+
   function giveUp() {
-    root.classList.remove(GUARD, READY, IMAGE, PENDING);
+    root.classList.remove(GUARD, READY, IMAGE, PENDING, PERSON);
   }
 
   function show(id) {
@@ -1211,7 +1347,10 @@
     root.classList.add(GUARD, READY);
     root.classList.toggle(PENDING, !known[id]);
     if (!known[id]) return;
-    root.classList.toggle(IMAGE, known[id].image && backdropsEnabled(api));
+    var image = known[id].image && backdropsEnabled(api);
+    root.classList.toggle(IMAGE, image);
+    root.classList.toggle(PERSON, !!known[id].person && !image && !root.classList.contains("layout-tv"));
+    if (root.classList.contains(PERSON)) drawPerson(api, id, known[id].person);
     cover(api, known[id]);
     lastId = id;
   }
@@ -1242,6 +1381,7 @@
       known[id] = {
         image: !!source,
         cover: source,
+        person: item.Type === "Person" ? item : null,
         owners: [id, item.BackdropItemId, item.ParentBackdropItemId].filter(Boolean)
           .map(function (owner) { return owner.replace(/-/g, "").toLowerCase(); }),
       };
@@ -1272,6 +1412,7 @@
 
   var narrow = window.innerWidth < WIDE;
   window.addEventListener("resize", function () {
+    if (page && page.isConnected) arrange(page);
     if (window.innerWidth < WIDE === narrow) return;
     narrow = !narrow;
     var id = currentId();
@@ -1354,6 +1495,44 @@
 
   document.addEventListener("viewshow", watch);
   watch();
+})();
+
+// Back button of the modern top bar. Jellyfin only shows its own in its apps; this one goes at
+// the same place in browsers, on the pages the bar has no link to. abyss.css lays it out.
+(function () {
+  "use strict";
+
+  var PAGES = /^#\/(details|list|mypreferences\w*|userprofile|quickconnect)\b/;
+  var button = null;
+
+  function create() {
+    button = document.createElement("button");
+    button.type = "button";
+    button.className = "MuiButtonBase-root MuiIconButton-root abyss-back";
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"></path></svg>';
+    button.addEventListener("click", function () { window.history.back(); });
+  }
+
+  function update() {
+    var bar = document.querySelector("header.MuiAppBar-root > .MuiToolbar-root");
+    if (!bar) return;
+    if (!button) create();
+    if (button.parentNode !== bar) {
+      if (bar.querySelector(":scope > .MuiIconButton-root")) return;  // the menu on phones, or the button of the apps
+      bar.insertBefore(button, bar.firstChild);
+    }
+    // The classic header stays in the page, hidden, with the name in the user's language
+    var classic = document.querySelector(".headerBackButton");
+    button.title = classic && classic.title || "Back";
+    button.setAttribute("aria-label", button.title);
+    button.hidden = !PAGES.test(window.location.hash) || window.history.length < 2;
+  }
+
+  document.addEventListener("viewshow", update);
+  window.addEventListener("hashchange", update);
+  window.addEventListener("popstate", update);
+  update();
 })();
 
 // "Unsaved changes" bar, for the settings pages: "Save" only shows once a setting differs from

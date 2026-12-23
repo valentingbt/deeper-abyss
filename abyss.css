@@ -429,15 +429,184 @@ header.MuiAppBar-root>.MuiToolbar-root {
     position: relative;
 }
 
-header.MuiAppBar-root>.MuiToolbar-root>.MuiStack-root:first-of-type {
-    position: absolute;
-    left: 45%;
-    transform: translateX(-45%);
-}
-
 html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:nth-of-type(2) .MuiButtonBase-root {
     -webkit-backdrop-filter: blur(var(--abyss-glass-blur));
     backdrop-filter: blur(var(--abyss-glass-blur));
+}
+
+/* Modern top bar: the server name on the left, the libraries in a pill in the
+   middle of the window, the tools and the avatar on the right.
+   The name and the libraries share one flex row in Jellyfin. `display: contents`
+   puts them in the grid of the bar, one column each. The first and last columns
+   are equal, which centres the pill. When room is short they shrink to their
+   content: the pill moves towards the name, then long names are cut. */
+header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>.MuiButton-root {
+    flex: none;
+    white-space: nowrap;
+}
+
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>a:first-child {
+    margin: 0 1.25rem 0 0.7vw;
+    padding: 0.4rem 0;
+    font-size: clamp(1.1rem, 1rem + 0.35vw, 1.35rem);
+    font-weight: 700;
+    color: rgb(var(--abyss-accent));
+    background: none;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*) {
+    --abyss-nav-count: 1;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) repeat(var(--abyss-nav-count), minmax(3.5rem, max-content)) minmax(max-content, 1fr);
+    align-content: center;
+    align-items: center;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(3):last-child) {
+    --abyss-nav-count: 2;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(4):last-child) {
+    --abyss-nav-count: 3;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(5):last-child) {
+    --abyss-nav-count: 4;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(6):last-child) {
+    --abyss-nav-count: 5;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(7):last-child) {
+    --abyss-nav-count: 6;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(8):last-child) {
+    --abyss-nav-count: 7;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(9):last-child) {
+    --abyss-nav-count: 8;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(10):last-child) {
+    --abyss-nav-count: 9;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(11):last-child) {
+    --abyss-nav-count: 10;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:has(>.MuiStack-root:first-of-type>:nth-child(12):last-child) {
+    --abyss-nav-count: 11;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)>.MuiStack-root:first-of-type {
+    display: contents;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)>.MuiStack-root:first-of-type>* {
+    grid-row: 1;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>a:first-child {
+    grid-column: 1;
+    justify-self: start;
+}
+
+/* The pill, behind the libraries */
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)::before {
+    content: "";
+    position: absolute;
+    grid-column: 2 / -2;
+    grid-row: 1 / 2;
+    inset: 50% -5px auto;
+    height: 3rem;
+    transform: translateY(-50%);
+    box-sizing: border-box;
+    border: 1px solid rgba(120, 120, 120, 0.18);
+    border-radius: 50px;
+    background-color: rgba(var(--abyss-glass-tint), 0.6);
+    -webkit-backdrop-filter: blur(var(--abyss-glass-blur));
+    backdrop-filter: blur(var(--abyss-glass-blur));
+}
+
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>.MuiButton-root:not(:first-child) {
+    min-width: 0;
+    margin: 0 2px;
+    padding: 0.5rem clamp(0.6rem, 1.15vw, 1.3rem);
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+/* A block, so that a name that does not fit ends with an ellipsis */
+header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>a.MuiButton-root:not(:first-child) {
+    display: block;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>a:not(:first-child)>.MuiButton-startIcon {
+    display: none;
+}
+
+/* Back: Jellyfin has this button in its apps, spotlight-loader.js adds it in browsers.
+   It sits in the margin, before the name, which only moves when the margin is too thin. */
+.abyss-back {
+    display: none;
+}
+
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)>.MuiIconButton-root:not([hidden]) {
+    --abyss-name-start: max(0.7vw, 52px - 3.3vw);
+    display: inline-flex;
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+    margin: 0 0 0 calc(var(--abyss-name-start) - 46px);
+    padding: 8px;
+    border: 0;
+    cursor: pointer;
+}
+
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiIconButton-root:not([hidden])~.MuiStack-root:first-of-type>a:first-child {
+    margin-left: max(0.7vw, 52px - 3.3vw);
+}
+
+/* The tools and the avatar share the last column */
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)>.MuiBox-root {
+    grid-row: 1;
+    grid-column: -2;
+    justify-self: end;
+}
+
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)>.MuiBox-root:not(:last-child) {
+    margin: 0 3.5rem 0 1.25rem;
+}
+
+/* A light shade at the top of the page instead, for the tools over a light picture */
+html[data-theme="dark"].layout-mobile header.MuiAppBar-root::before,
+html[data-theme="dark"] header.MuiAppBar-root:has(>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>a+*)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 6rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.35) 50%, rgba(0, 0, 0, 0) 100%);
+}
+
+/* No blurred square behind each tool: it shows on a light picture */
+html[data-theme="dark"].layout-mobile header.MuiAppBar-root>.MuiToolbar-root:first-child :is(.MuiIconButton-root, .headerButton),
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*) :is(.MuiIconButton-root, .headerButton) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+.layout-mobile header.MuiAppBar-root>.MuiToolbar-root:first-child :is(.MuiSvgIcon-root, .headerButton),
+header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*) :is(.MuiSvgIcon-root, .headerButton, .abyss-back) {
+    filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.6));
 }
 
 header.MuiAppBar-root>.MuiToolbar-root>.MuiBox-root:last-child {
@@ -474,11 +643,6 @@ header.MuiAppBar-root>.MuiToolbar-root:nth-child(2)>.MuiBox-root>.MuiChip-root {
 }
 
 
-header.MuiAppBar-root>.MuiToolbar-root:has(> .MuiStack-root:first-of-type)>.MuiBox-root:last-child {
-    order: -1;
-    margin-right: auto;
-}
-
 body:has(#videoOsdPage:not(.hide)) header.MuiAppBar-root>.MuiToolbar-root>.MuiBox-root:last-child {
     order: initial;
     margin-right: initial;
@@ -511,13 +675,14 @@ html[data-theme="dark"] .MuiButton-icon img[src*="icon-transparent"] {
 }
 
 
+html[data-theme="dark"] header.MuiAppBar-root.MuiPaper-elevation1::after,
 html[data-theme="dark"] header.MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root)::after {
     content: '';
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: 10rem;
+    height: var(--abyss-bar-shade, 10rem);
     z-index: -1;
     pointer-events: none;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.28) 55%, rgba(0, 0, 0, 0) 100%);
@@ -527,12 +692,17 @@ html[data-theme="dark"] header.MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolb
     mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
 }
 
+/* One row only: the shade that keeps the bar readable over a scrolled page is shorter */
+html[data-theme="dark"] header.MuiAppBar-root:not(:has(> .MuiToolbar-root + .MuiToolbar-root)) {
+    --abyss-bar-shade: 6.5rem;
+}
+
 html[data-theme="dark"] header.MuiAppBar-root.MuiAppBar-positionFixed {
     border: none;
     --Paper-shadow: none !important;
 }
 
-html[data-theme="dark"] header.MuiAppBar-root .MuiStack-root:first-of-type {
+html[data-theme="dark"] header.MuiAppBar-root .MuiToolbar-root+.MuiToolbar-root .MuiStack-root:first-of-type {
     border-radius: 50px;
     padding: 4px;
     overflow: auto;
@@ -545,7 +715,7 @@ html[data-theme="dark"] header.MuiAppBar-root .MuiStack-root:first-of-type {
     transition: all 0.45s var(--abyss-ease)
 }
 
-html[data-theme="dark"] header.MuiAppBar-root.MuiPaper-elevation1 .MuiStack-root:first-of-type {
+html[data-theme="dark"] header.MuiAppBar-root.MuiPaper-elevation1 .MuiToolbar-root+.MuiToolbar-root .MuiStack-root:first-of-type {
     border: 1px solid rgba(87, 87, 87, 0.18);
     background-color: rgba(var(--abyss-glass-tint), 0.69) !important;
     transition: all 0.45s var(--abyss-ease)
@@ -568,7 +738,8 @@ html[data-theme="dark"] header.MuiAppBar-root .MuiButtonBase-root.MuiIconButton-
     margin-left: 0.48rem
 }
 
-html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:not(:has(> .MuiStack-root:first-of-type))>.MuiButtonBase-root:first-child {
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:not(:has(> .MuiStack-root:first-of-type))>.MuiButtonBase-root:first-child,
+html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:not(:has(> .MuiStack-root:first-of-type))>.abyss-back+.MuiButtonBase-root {
     margin: 0 8px !important;
 }
 
@@ -776,6 +947,39 @@ html.abyss-spotlight-visible[data-theme="dark"] .MuiAppBar-root+div[aria-hidden=
     height: 0 !important;
 }
 
+/* Titles of the modern library and search pages: Jellyfin starts them at the edge of the row,
+   the posters start a little further, after their own margin. Same line for both. */
+.sectionTitleContainer.MuiBox-root > :first-child {
+    translate: 0.6rem 0;
+}
+
+html:not(.layout-tv) #searchPage .searchResults .sectionTitle {
+    text-indent: 0.6rem;
+}
+
+header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root > .MuiButton-root:first-child {
+    margin-left: -0.4rem !important;
+}
+
+.sectionTitleContainer.MuiBox-root > .sectionTitleTextButton {
+    display: inline-flex;
+    align-items: center;
+}
+
+.sectionTitleContainer.MuiBox-root > .sectionTitleTextButton > .sectionTitle {
+    margin-block: 0;
+}
+
+/* Modern genre pages: the rows ended under the letters */
+.alphaPicker-fixed-right.MuiBox-root ~ .verticalSection .emby-scroller {
+    margin-right: 2.9rem;
+}
+
+/* The modern bar is shorter than the classic one: the search field touched it */
+body:has(header.MuiAppBar-root) #searchPage .searchFields {
+    padding-top: 1rem;
+}
+
 /* Main content */
 .backdropImage {
     -webkit-filter: blur(var(--abyss-backdrop-blur)) saturate(120%) contrast(120%) brightness(25%);
@@ -956,6 +1160,11 @@ html.abyss-spotlight-visible[data-theme="dark"] .MuiAppBar-root+div[aria-hidden=
 
 #indexPage:has(.featurediframe) #favoritesTab {
     margin-top: 7.5rem !important;
+}
+
+/* The modern bar has no row of tabs under it: the favourites start higher */
+body:has(header.MuiAppBar-root) #indexPage:has(.featurediframe) #favoritesTab {
+    margin-top: 2.5rem !important;
 }
 
 
@@ -2973,6 +3182,20 @@ body:has(#videoOsdPage) .skinHeader .MuiTypography-root.MuiTypography-body1 {
     opacity: 0.8;
 }
 
+/* Same message in the modern library pages: a title and its explanation */
+.noItemsMessage.centerMessage:has(>.MuiTypography-h1) {
+    font-weight: 400 !important;
+    font-size: 1rem;
+    letter-spacing: normal;
+    line-height: 1.5;
+}
+
+.noItemsMessage.centerMessage>.MuiTypography-h1 {
+    margin-bottom: 0.4em;
+    font-size: 1.6rem;
+    font-weight: 600;
+}
+
 .centerMessage {
     padding: 2em 0 !important;
 }
@@ -3593,6 +3816,56 @@ html[lang^="de"].layout-tv #itemDetailPage:has(.btnReplay:not(.hide)) .btnPlay .
     }
 }
 
+/* Pages without a picture, such as people: no strip behind the name, and on phones no empty
+   space where the picture would be */
+.layout-desktop:not(.abyss-details-image).abyss-details-ready #itemDetailPage .detailRibbon,
+.layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage .detailRibbon {
+    background: none !important;
+}
+
+/* The portrait stands on the row of the name and grows upwards, with the width of a poster: the space
+   above follows it, so that it never slides under the bar */
+.layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage {
+    --abyss-portrait: 30vw;
+}
+
+.layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage #itemBackdrop {
+    height: max(12.4rem, var(--abyss-portrait) * 1.5 - 3.2rem);
+}
+
+@media (max-width: 32em) {
+    .layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage #itemBackdrop {
+        height: max(12.4rem, var(--abyss-portrait) * 1.5 + 1rem);
+    }
+}
+
+/* On tablets, the name starts next to the portrait, not in the middle */
+@media (min-width: 43.75em) {
+    .layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage {
+        --abyss-portrait: 25vw;
+    }
+
+    .layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage .detailRibbon {
+        padding-inline: calc(5% + var(--abyss-portrait) + 1.8rem) 5% !important;
+    }
+
+    .layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage :is(.infoWrapper, .mainDetailButtons) {
+        padding-inline: 0;
+    }
+}
+
+@media (min-width: 50em) {
+    .layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage {
+        --abyss-portrait: 20vw;
+    }
+}
+
+@media (min-width: 75em) {
+    .layout-mobile:not(.abyss-details-image).abyss-details-ready #itemDetailPage {
+        --abyss-portrait: 16.67vw;
+    }
+}
+
 /* The still of an episode never shrinks either: leave room for the title */
 @media (max-width: 799.98px) {
     .layout-desktop:not(.abyss-details-image) .abyss-episodes .listItemImage.listItemImage-large {
@@ -3639,6 +3912,329 @@ html[lang^="de"].layout-tv #itemDetailPage:has(.btnReplay:not(.hide)) .btnPlay .
     }
 }
 
+
+/* ==========================================================================
+   People (actors, directors...): the portrait in large, faded into the page,
+   the name, a line of facts, the biography, then the titles in rows.
+   spotlight-loader.js sets .abyss-person on computers, phones and tablets, and
+   adds .abyss-portrait, .abyss-person-facts and the buttons of the rows.
+   TVs, and pages without the script, keep the classic layout.
+   ========================================================================== */
+.abyss-portrait,
+.abyss-person-facts,
+.abyss-row-buttons {
+    display: none;
+}
+
+.abyss-person #itemDetailPage {
+    --abyss-side: 4vw;
+    --abyss-bar: 0px;
+}
+
+/* The page starts under the modern bar, and at the top of the window with the classic one */
+body:has(header.MuiAppBar-root) #itemDetailPage {
+    --abyss-bar: 64px;
+}
+
+.abyss-person #itemDetailPage :is(#itemBackdrop, .detailLogo, .detailImageContainer, #itemBirthday, #itemBirthLocation, #itemDeathDate, .itemGenres) {
+    display: none !important;
+}
+
+.abyss-person #itemDetailPage .detailPageWrapperContainer {
+    position: relative;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: calc(-1 * var(--abyss-bar)) 0 0 !important;
+    padding: max(6.5rem, 21vh) 0 0 !important;
+    background: none !important;
+}
+
+.abyss-person #itemDetailPage :is(.detailPagePrimaryContainer, .detailRibbon, .detailPagePrimaryContent, .detailSection, .detailSectionContent) {
+    display: contents !important;
+}
+
+.abyss-person #itemDetailPage .abyss-portrait {
+    --abyss-portrait-width: min(34vw, 62vh, var(--abyss-photo, 100vw));
+    display: block;
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    width: var(--abyss-portrait-width);
+    height: calc(var(--abyss-portrait-width) * 1.5);
+    background-position: center top;
+    background-size: cover;
+    background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%), linear-gradient(0deg, transparent 4%, #000 48%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent, #000 42%), linear-gradient(0deg, transparent 4%, #000 48%);
+    mask-composite: intersect;
+    opacity: 0;
+    pointer-events: none;
+}
+
+[dir="rtl"] .abyss-person #itemDetailPage .abyss-portrait {
+    -webkit-mask-image: linear-gradient(270deg, transparent, #000 42%), linear-gradient(0deg, transparent 4%, #000 48%);
+    mask-image: linear-gradient(270deg, transparent, #000 42%), linear-gradient(0deg, transparent 4%, #000 48%);
+}
+
+.abyss-person #itemDetailPage .abyss-portrait.abyss-portrait-shown {
+    opacity: 1;
+    transition: opacity 0.4s;
+}
+
+/* Classic header over the photo: a light shade instead of a blurred square behind each tool, as in
+   the modern bar */
+.abyss-person body:not(:has(header.MuiAppBar-root)) #itemDetailPage .abyss-portrait::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 7rem;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.6), transparent);
+}
+
+.abyss-person:has(#itemDetailPage:not(.hide)) .skinHeader .headerButton {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Every block of the page, one under the other */
+.abyss-person #itemDetailPage :where(.detailPagePrimaryContainer, .detailRibbon, .detailPagePrimaryContent, .detailSection, .detailSectionContent) > * {
+    position: relative;
+    order: 65;
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding-inline: var(--abyss-side);
+}
+
+.abyss-person #itemDetailPage .infoWrapper {
+    order: 10;
+    margin: 0 !important;
+    padding: 0 var(--abyss-side) !important;
+}
+
+.abyss-person #itemDetailPage .nameContainer .itemName {
+    max-width: 60vw;
+    margin: 0 !important;
+    color: #fff;
+    font-size: clamp(2.6rem, 4.6vw, 5rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.08 !important;
+    text-align: start !important;
+    text-wrap: balance;
+    white-space: normal !important;
+    overflow: visible !important;
+}
+
+.abyss-person #itemDetailPage .abyss-person-facts:not(:empty) {
+    order: 20;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 1.4em;
+    margin-top: 0.9rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 1.02rem;
+}
+
+.abyss-person #itemDetailPage .overview {
+    order: 30;
+    max-width: calc(38em + var(--abyss-side)) !important;
+    margin: 1.2rem 0 0 !important;
+    padding: 0 0 0 var(--abyss-side) !important;
+    line-height: 1.55;
+}
+
+.abyss-person #itemDetailPage .overview.detail-clamp-text {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4 !important;
+    overflow: hidden;
+}
+
+.abyss-person #itemDetailPage .overview.hide {
+    display: none !important;
+}
+
+.abyss-person #itemDetailPage .overview-controls {
+    order: 31;
+    display: flex;
+    justify-content: flex-start !important;
+    margin: 0.4rem 0 0 -1.3em !important;
+}
+
+.abyss-person #itemDetailPage .overview-controls:not(:has(.overview-expand:not(.hide))) {
+    display: none;
+}
+
+.abyss-person #itemDetailPage .mainDetailButtons {
+    order: 40;
+    justify-content: flex-start !important;
+    margin: 0.9rem 0 0 -0.6rem !important;
+    padding: 0 var(--abyss-side) !important;
+}
+
+.abyss-person #itemDetailPage #listChildrenCollapsible {
+    order: 50;
+    margin-top: 2.4rem !important;
+    padding: 0 !important;
+}
+
+.abyss-person #itemDetailPage .jellyseerr-person-discovery-section {
+    order: 55;
+    margin: 1.6rem 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+/* The titles: rows over the whole width, that scroll sideways */
+.abyss-person #itemDetailPage :is(#childrenContent > .verticalSection, .jellyseerr-person-discovery-section) {
+    position: relative;
+}
+
+.abyss-person #itemDetailPage :is(#childrenContent .sectionTitleContainer, .jellyseerr-discovery-header) {
+    margin: 0 !important;
+    padding-inline: var(--abyss-side) !important;
+}
+
+.abyss-person #itemDetailPage :is(#childrenContent, .jellyseerr-person-discovery-section) .sectionTitle {
+    margin-inline-start: 0 !important;
+    padding-inline-start: 0 !important;
+}
+
+.abyss-person #itemDetailPage :is(#childrenContent .itemsContainer, .jellyseerr-person-discovery-section > .itemsContainer) {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    margin: 0 !important;
+    padding: 0.4rem calc(var(--abyss-side) - 0.6rem) 0.8rem !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.abyss-person #itemDetailPage :is(#childrenContent .itemsContainer, .jellyseerr-person-discovery-section > .itemsContainer)::-webkit-scrollbar {
+    display: none;
+}
+
+.abyss-person #itemDetailPage :is(#childrenContent .itemsContainer, .jellyseerr-person-discovery-section > .itemsContainer) > .card {
+    flex: none;
+}
+
+/* Jellyfin writes a title for each kind of work before it knows if there is any */
+.abyss-person #itemDetailPage #childrenContent > .verticalSection:has(> .itemsContainer:empty) {
+    display: none;
+}
+
+/* Jellyfin Enhanced fills its list as long as this mark is near the window: keep it far away until
+   the end of the row. Hidden, it would count as being at the top, and everything would load. */
+@supports (overflow: clip) {
+    .abyss-person #itemDetailPage .detailPageWrapperContainer {
+        overflow: clip;
+    }
+
+    .abyss-person #itemDetailPage .jellyseerr-person-discovery-section:not(.abyss-row-end) > .je-scroll-sentinel {
+        position: absolute;
+        top: 2000vh;
+    }
+}
+
+/* No line above its title, and room around the filter in use */
+.abyss-person #itemDetailPage .jellyseerr-discovery-header::before {
+    display: none !important;
+}
+
+.abyss-person #itemDetailPage .jellyseerr-filter-btn.emby-tab-button-active {
+    padding-inline: 0.8em !important;
+}
+
+@media (hover: hover) {
+    .abyss-person #itemDetailPage .jellyseerr-person-discovery-section:not(.abyss-row-fits) > .jellyseerr-discovery-header {
+        padding-inline-end: calc(var(--abyss-side) + 6rem) !important;
+    }
+
+    .abyss-person #itemDetailPage :not(.abyss-row-fits) > .abyss-row-buttons {
+        display: flex;
+        gap: 0.2rem;
+        position: absolute;
+        top: 0.5rem;
+        inset-inline-end: calc(var(--abyss-side) - 0.5rem);
+        z-index: 1;
+    }
+}
+
+.abyss-row-button {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.abyss-row-button:hover,
+.abyss-row-button:focus-visible {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.abyss-row-button:focus-visible {
+    outline: 2px solid #fff;
+}
+
+.abyss-row-button:disabled {
+    background: none;
+    opacity: 0.3;
+    cursor: default;
+}
+
+[dir="rtl"] .abyss-row-button {
+    transform: scaleX(-1);
+}
+
+/* Links, at the bottom */
+.abyss-person #itemDetailPage .abyss-about {
+    order: 100;
+    margin-top: 1.6rem;
+}
+
+/* Nobody sent a photo: the name starts higher */
+.abyss-person-plain.abyss-person #itemDetailPage .detailPageWrapperContainer {
+    padding-top: max(6.5rem, 14vh) !important;
+}
+
+/* Phones: the portrait over the whole width, the name on the fade under the chin */
+@media (max-width: 43.74em) and (orientation: portrait) {
+    .abyss-person #itemDetailPage {
+        --abyss-side: 5vw;
+    }
+
+    .abyss-person #itemDetailPage .detailPageWrapperContainer {
+        padding-top: 112vw !important;
+    }
+
+    .abyss-person-plain.abyss-person #itemDetailPage .detailPageWrapperContainer {
+        padding-top: 6.5rem !important;
+    }
+
+    .abyss-person #itemDetailPage .abyss-portrait {
+        width: 100%;
+        height: 132vw;
+        -webkit-mask-image: linear-gradient(0deg, transparent 2%, #000 48%);
+        mask-image: linear-gradient(0deg, transparent 2%, #000 48%);
+    }
+
+    .abyss-person #itemDetailPage .nameContainer .itemName {
+        max-width: none;
+        font-size: clamp(2rem, 9.6vw, 3.4rem) !important;
+    }
+
+    .abyss-person #itemDetailPage .overview {
+        padding-right: var(--abyss-side) !important;
+    }
+}
 
 /* ==========================================================================
    Streaming-style detail page, phone layout (items that have a backdrop).
@@ -5709,7 +6305,9 @@ body:has(.nowPlayingBar:not(.hide)) .userPreferencesPage .abyss-save {
         grid-template-columns: minmax(0, 20rem) minmax(0, 46rem);
         column-gap: 7vw;
         justify-content: center;
+        align-content: start;
         max-width: none !important;
+        min-height: 20rem;
         padding-top: 2.4rem;
     }
 
