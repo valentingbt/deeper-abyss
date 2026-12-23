@@ -1,3 +1,2 @@
-setup.exe
-
-abyss-setup-*.exe
+node_modules/
+.tmp/

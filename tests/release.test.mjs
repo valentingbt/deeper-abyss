@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { access, readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const { version } = JSON.parse(await read('package.json'));
+const files = ['setup.sh', 'setup.ps1', 'scripts/docker/abyss-spotlight.sh', 'scripts/spotlight/spotlight.html', 'README.md', 'SETUP.md'];
+
+test('every file points to the same version', async () => {
+  assert.match(await read('setup.sh'), new RegExp(`ABYSS_BRANCH:-v${version}\\}`));
+  assert.match(await read('scripts/docker/abyss-spotlight.sh'), new RegExp(`ABYSS_BRANCH:-v${version}\\}`));
+  assert.match(await read('setup.ps1'), new RegExp(`else \\{ "v${version}" \\}`));
+  assert.match(await read('scripts/spotlight/spotlight.html'), new RegExp(`ABYSS_SPOTLIGHT_VERSION = '${version}'`));
+  for (const path of ['README.md', 'SETUP.md']) {
+    const found = [...(await read(path)).matchAll(/deeper-abyss[@/]v(\d+\.\d+\.\d+)/g)].map(match => match[1]);
+    assert.ok(found.length > 0, path);
+    assert.deepEqual([...new Set(found)], [version], path);
+  }
+});
+
+test('nothing is downloaded from the original project', async () => {
+  for (const path of files) {
+    assert.doesNotMatch(await read(path), /(?:cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com|api\.github\.com\/repos)\/AumGupta/, path);
+  }
+});
+
+test('local files linked from the guides exist', async () => {
+  for (const path of ['README.md', 'SETUP.md']) {
+    const text = await read(path);
+    const links = [...text.matchAll(/\]\((?!https?:|#)([^)#]+)[^)]*\)|<img src="(?!https?:)([^"]+)"/g)].map(match => match[1] || match[2]);
+    for (const link of links) await access(new URL(`../${link}`, import.meta.url));
+  }
+});
+
+test('the original author stays credited', async () => {
+  assert.match(await read('LICENSE'), /Copyright \(c\) 2026 Om Gupta/);
+  assert.match(await read('README.md'), /github\.com\/AumGupta\/abyss-jellyfin/);
+});

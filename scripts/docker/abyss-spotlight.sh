@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Abyss theme - docker init script
+# Deeper Abyss - docker init script
 # for use with linuxserver/jellyfin via custom-cont-init.d
 #
 # place at: config/custom-cont-init.d/abyss-spotlight.sh
 # make executable: chmod +x config/custom-cont-init.d/abyss-spotlight.sh
 # mount in compose: ./config/custom-cont-init.d:/custom-cont-init.d
 
-REPO="AumGupta/abyss-jellyfin"
-BRANCH="main"
+REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
+# Must match the version of the CSS @import. Set by scripts/set-version.sh.
+BRANCH="${ABYSS_BRANCH:-v1.0.0}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
-WEB_DIR="/usr/share/jellyfin/web"
+WEB_DIR="${WEB_DIR:-/usr/share/jellyfin/web}"
 UI_DIR="${WEB_DIR}/ui"
 
 SPOTLIGHT_FILES=(
@@ -22,7 +23,7 @@ SPOTLIGHT_FILES=(
 
 log() { echo "**** [abyss] $* ****"; }
 
-log "Applying Abyss Spotlight theme"
+log "Applying Deeper Abyss ${BRANCH}"
 
 if [ ! -d "$WEB_DIR" ]; then
     log "ERROR: Web directory not found at ${WEB_DIR}"
@@ -91,4 +92,4 @@ printf '%s\n' "$html" > "$temp_index"
 mv -f "$temp_index" "$INDEX_FILE"
 log "Spotlight loader installed"
 
-log "Abyss Spotlight theme applied successfully"
+log "Deeper Abyss applied successfully"

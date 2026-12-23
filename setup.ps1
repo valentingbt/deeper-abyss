@@ -1,9 +1,17 @@
+# Deeper Abyss for Jellyfin - Windows Installer / Uninstaller
+# https://github.com/valentingbt/deeper-abyss
+#
+# Based on the installer of Abyss by Om Gupta:
+# https://github.com/AumGupta/abyss-jellyfin
+
 $ErrorActionPreference = "Stop"
 
 # Constants 
 
-$REPO     = if ($env:ABYSS_REPO) { $env:ABYSS_REPO } else { "AumGupta/abyss-jellyfin" }
-$BRANCH   = if ($env:ABYSS_BRANCH) { $env:ABYSS_BRANCH } else { "main" }
+$REPO     = if ($env:ABYSS_REPO) { $env:ABYSS_REPO } else { "valentingbt/deeper-abyss" }
+# The theme and the scripts must come from the same version, so both are pinned to it.
+# Set by scripts/set-version.sh.
+$BRANCH   = if ($env:ABYSS_BRANCH) { $env:ABYSS_BRANCH } else { "v1.0.0" }
 $RAW      = "https://raw.githubusercontent.com/$REPO/$BRANCH"
 $REPO_URL = "https://github.com/$REPO"
 
@@ -51,7 +59,7 @@ function Show-Header {
     Clear-Host
     Write-Host ""
     Write-Host " ================================================" -ForegroundColor Cyan
-    Write-Host "  Abyss Theme - $subtitle" -ForegroundColor White
+    Write-Host "  Deeper Abyss - $subtitle" -ForegroundColor White
     Write-Host "  $REPO_URL" -ForegroundColor DarkGray
     Write-Host " ================================================" -ForegroundColor Cyan
     Write-Host ""
@@ -109,16 +117,17 @@ function Remove-AbyssCssText {
     param([AllowEmptyString()][string]$css)
     $start = [regex]::Escape($ABYSS_CSS_START)
     $end = [regex]::Escape($ABYSS_CSS_END)
-    $repo = [regex]::Escape($REPO)
+    # The original Abyss goes too: this theme already contains it
+    $repos = "(?:" + [regex]::Escape($REPO) + "|" + [regex]::Escape("AumGupta/abyss-jellyfin") + ")"
     $css = [regex]::Replace($css, "$start.*?$end(?:\r?\n)?", "", [Text.RegularExpressions.RegexOptions]::Singleline)
-    $css = [regex]::Replace($css, "(?im)^[ \t]*@import\s+url\([`"']?https://cdn\.jsdelivr\.net/gh/$repo@[^/`"')]+/abyss\.css[`"']?\);[ \t]*(?:\r?\n)?", "")
+    $css = [regex]::Replace($css, "(?im)^[ \t]*@import\s+url\([`"']?https://cdn\.jsdelivr\.net/gh/$repos@[^/`"')]+/abyss\.css[`"']?\);[ \t]*(?:\r?\n)?", "")
     return [regex]::Replace($css, "(?im)^[ \t]*/\* Customise Abyss: https://aumgupta\.github\.io/abyss-jellyfin/ \*/[ \t]*(?:\r?\n)?", "")
 }
 
 function Add-AbyssCssText {
     param([AllowEmptyString()][string]$css)
     $css = Remove-AbyssCssText $css
-    $block = "$ABYSS_CSS_START`n@import url('https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/abyss.css');`n/* Customise Abyss: https://aumgupta.github.io/abyss-jellyfin/ */`n$ABYSS_CSS_END"
+    $block = "$ABYSS_CSS_START`n@import url('https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/abyss.css');`n/* Options: https://github.com/$REPO#customise */`n$ABYSS_CSS_END"
     return $block + $(if ($css) { "`n$css" } else { "" })
 }
 
@@ -175,7 +184,7 @@ function Connect-Jellyfin {
         Write-Host " Jellyfin admin credentials" -ForegroundColor Yellow
         $username       = Read-Host "  Username"
         $securePassword = Read-Host "  Password" -AsSecureString
-        $password       = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+        $password       = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
             [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
         )
 
@@ -255,7 +264,7 @@ function Install-Abyss {
     }
 
     # Apply Abyss CSS
-    Write-Step "Applying Abyss CSS..."
+    Write-Step "Applying Deeper Abyss CSS..."
     try {
         $branding = Invoke-RestMethod -Uri "$serverUrl/Branding/Configuration" -Method Get -Headers $apiHeaders
         $customCss = if ($branding.CustomCss) { $branding.CustomCss } else { "" }
@@ -265,7 +274,7 @@ function Install-Abyss {
             $branding | Add-Member -NotePropertyName CustomCss -NotePropertyValue (Add-AbyssCssText $customCss)
         }
         Invoke-RestMethod -Uri "$serverUrl/System/Configuration/Branding" -Method Post -Headers $apiHeaders -Body ($branding | ConvertTo-Json -Depth 10) | Out-Null
-        Write-Ok "Abyss CSS applied."
+        Write-Ok "Deeper Abyss CSS applied."
     } catch {
         Write-Fail "Failed to apply CSS."
         Write-Info "Add this manually in Dashboard > General > Custom CSS:"
@@ -288,7 +297,7 @@ function Install-Abyss {
         Write-Host ""
         Write-Host " Reorder home screen sections?" -ForegroundColor Yellow
         Write-Info "Recommended order: Continue Watching, Next Up, My Media, Recently Added."
-        Write-Info "(Recommended for best experience with Abyss)"
+        Write-Info "(Recommended for best experience with Deeper Abyss)"
         $reorderChoice = Read-Host "  Reorder sections? [Y/n]"
         # [Y/n] convention: ENTER (empty) defaults to Yes
         if ($reorderChoice.Trim() -eq "" -or $reorderChoice.Trim().ToUpper() -eq "Y") {
@@ -363,20 +372,21 @@ function Install-Abyss {
             Write-Host ""
             Write-Host "  Important:" -ForegroundColor Red
             Write-Host "    4. Go to Settings > Display > Theme and set it to Dark" -ForegroundColor Yellow
-            Write-Info "Abyss requires the Dark base theme to display correctly."
+            Write-Info "Deeper Abyss requires the Dark base theme to display correctly."
         }
     } catch {
         Write-Host ""
         Write-Host "  Important:" -ForegroundColor Red
         Write-Host "    4. Go to Settings > Display > Theme and set it to Dark" -ForegroundColor Yellow
-        Write-Info "Abyss requires the Dark base theme to display correctly."
+        Write-Info "Deeper Abyss requires the Dark base theme to display correctly."
     }
 
     Write-Host ""
-    Write-Host "  Tip: Turn on 'Show Backdrops' in display settings for best experience." -ForegroundColor Green
+    Write-Host "  On a TV: turn on Settings > Display > Backdrops to get the full-width detail pages." -ForegroundColor Green
+    Write-Info "Jellyfin turns it off by default on TVs, and remembers it for each device."
     Write-Host ""
     Write-Host "  Customise your theme:" -ForegroundColor White
-    Write-Host "    https://aumgupta.github.io/abyss-jellyfin/" -ForegroundColor Cyan
+    Write-Host "    $REPO_URL#customise" -ForegroundColor Cyan
     Write-Host ""
     Read-Host " Press Enter to exit"
 }
@@ -407,7 +417,7 @@ function Uninstall-Abyss {
     Write-Host ""
 
     # Remove Abyss CSS
-    Write-Step "Removing Abyss CSS..."
+    Write-Step "Removing Deeper Abyss CSS..."
     try {
         $branding = Invoke-RestMethod -Uri "$serverUrl/Branding/Configuration" -Method Get -Headers $apiHeaders
         $customCss = if ($branding.CustomCss) { $branding.CustomCss } else { "" }
@@ -415,9 +425,9 @@ function Uninstall-Abyss {
             $branding.CustomCss = Remove-AbyssCssText $customCss
         }
         Invoke-RestMethod -Uri "$serverUrl/System/Configuration/Branding" -Method Post -Headers $apiHeaders -Body ($branding | ConvertTo-Json -Depth 10) | Out-Null
-        Write-Ok "Abyss CSS removed."
+        Write-Ok "Deeper Abyss CSS removed."
     } catch {
-        Write-Fail "Failed to remove Abyss CSS."
+        Write-Fail "Failed to remove Deeper Abyss CSS."
         Write-Info "Remove the marked Abyss block manually in Dashboard > General > Custom CSS."
     }
     Write-Host ""
@@ -474,18 +484,28 @@ function Uninstall-Abyss {
     Read-Host " Press Enter to exit"
 }
 
+# How to start again as administrator: compiled to an .exe, run from a file, or piped to iex
+
+function Get-ElevatedLaunch {
+    param($exePath, $scriptPath)
+    $name = ($exePath -split '[\\/]')[-1] -replace '\.exe$', ''
+    if ($name -notin @("powershell", "pwsh", "powershell_ise")) { return @{ File = $exePath; Arguments = $null } }
+    $shell = if ($name -eq "pwsh") { $exePath } else { "powershell" }
+    if ($scriptPath) { return @{ File = $shell; Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$scriptPath`"" } }
+    return @{ File = $shell; Arguments = "-NoProfile -ExecutionPolicy Bypass -Command `"irm $RAW/setup.ps1 | iex`"" }
+}
+
 # Entry point 
 
 if ($env:ABYSS_SETUP_LIB_ONLY -ne "1") {
     $isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
     if (-not $isAdmin) {
         $exePath = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
-        if ($exePath -like "*.exe") {
-            Start-Process -FilePath $exePath -Verb RunAs
-        } elseif ($PSCommandPath) {
-            Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
+        $launch  = Get-ElevatedLaunch $exePath $PSCommandPath
+        if ($launch.Arguments) {
+            Start-Process -FilePath $launch.File -ArgumentList $launch.Arguments -Verb RunAs
         } else {
-            Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm https://raw.githubusercontent.com/AumGupta/abyss-jellyfin/main/setup.ps1 | iex`"" -Verb RunAs
+            Start-Process -FilePath $launch.File -Verb RunAs
         }
         exit
     }

@@ -1,0 +1,36 @@
+name: Problem with the theme
+description: Something looks wrong or does not work
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: Say what you see and what you expected. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Deeper Abyss version
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: jellyfin
+    attributes:
+      label: Jellyfin version
+      placeholder: 12.4.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser or app
+      placeholder: LG TV with the Jellyfin app, or Windows with Firefox 140
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Plugins and other custom CSS
+      description: Leave empty if you have none.

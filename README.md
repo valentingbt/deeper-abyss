@@ -1,222 +1,123 @@
 <div align="center">
 
-# [Abyss](https://aumgupta.github.io/abyss-jellyfin/) for Jellyfin
+# Deeper Abyss
 
-![GitHub License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
-![GitHub Release](https://img.shields.io/github/v/release/AumGupta/abyss-jellyfin?style=for-the-badge)
-![jsDelivr Requests](https://img.shields.io/jsdelivr/gh/hm/AumGupta/abyss-jellyfin?style=for-the-badge&label=Usage&logo=none)
-[![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/AumGupta/abyss-jellyfin/total?style=for-the-badge)](https://github.com/AumGupta/abyss-jellyfin/releases/latest)
+A dark, streaming-style theme for Jellyfin 12, on desktop, phone and TV.<br>
+Based on [Abyss](https://github.com/AumGupta/abyss-jellyfin) by Om Gupta.
 
-<img alt="Abyss Logo" src="docs/assets/favicon/apple-touch-icon.png" style="width: 72px;">
+[Install](#install) · [Customise](#customise) · [Uninstall](#uninstall) · [Report a problem](https://github.com/valentingbt/deeper-abyss/issues)
 
-A clean and minimal theme for Jellyfin with frosted glass surfaces, refined typography, smooth animations and a minimal design language that re-skins JellyFin almost exhaustively. [Video Demo](https://youtu.be/CAjI7qgvJzo)
-
-
-
-<a href="https://aumgupta.github.io/abyss-jellyfin/">
-  <img src="https://img.shields.io/badge/View%20%26%20Install-→-f5f5f7?style=for-the-badge&labelColor=2f2f2f" alt="Install" width=273.5 />
-</a>
+<img src="docs/screenshots/home.webp" alt="Home page with a full-width banner and the Continue Watching row" width="100%">
 
 </div>
 
-## Demo Video
-[![Abyss Demo](docs/assets/images/demo-thumbnail.png)](https://youtu.be/CAjI7qgvJzo)
+> [!NOTE]
+> This is an unofficial, free project. It is not made or endorsed by the author of Abyss or by the Jellyfin team. Please report problems [here](https://github.com/valentingbt/deeper-abyss/issues), not to them.
 
-## Preview
+## What it adds to Abyss
 
-<a href="https://youtu.be/CAjI7qgvJzo">
-  <img src="docs/assets/images/preview.png" style="width:100%;"/>
-</a>
+Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deeper Abyss keeps all of that and reworks the pages you spend time on.
 
-<details>
+**Film and series pages.** The backdrop fills the page, with the title, summary and Play button on top. Quality badges (4K, HDR, 5.1), round cast portraits, an About block and similar titles come below. The previous film's image no longer flashes when you open a page.
 
-<summary><h2>See full preview</h2></summary>
+<img src="docs/screenshots/movie.webp" alt="Film page with a full-width backdrop" width="100%">
 
-<a href="https://youtu.be/CAjI7qgvJzo">
-  <img src="docs/assets/images/preview-full.png" style="width:100%;"/>
-</a>
+**Episodes on the series page.** Pick a season and see its episodes right there, with their image, length and summary.
 
-</details>
+<img src="docs/screenshots/episodes.webp" alt="Series page with its list of episodes" width="100%">
 
----
+**Settings.** The menu and its pages are laid out like the account page of a streaming service. A Save bar appears only when you have changed something.
 
-## Features
+<img src="docs/screenshots/settings.webp" alt="Playback settings with the unsaved changes bar" width="100%">
 
-- **One-click installer**: `abyss-setup-vX.X.X.exe` (Windows) and `abyss-setup-vX.X.X.sh` (Linux) configure your entire Jellyfin instance, CSS, client and dashboard themes, home section order, and Spotlight, all automatically. The theme selectors are intentionally locked to Dark after installation.
-- **Jellyfin 12 support**: styles both the Modern React/MUI interface and the Desktop (Legacy) interface using stable component classes and Jellyfin theme variables.
-- **Spotlight home banner**: a cinematic banner on your home screen showing your current Continue Watching item, complete with backdrop image, metadata pills (rating, runtime, score), and a resume play button.
-- **Frosted glass UI**: header, drawer, dialogs, toasts, and footer all use `backdrop-filter` blur for a layered, depth-rich interface
-- **Refined typography**: *Google Sans* throughout, with consistent weight and spacing
-- **Smooth transitions and animations**: every interaction uses carefully tuned `cubic-bezier` easing. Home sections animate in with a staggered fade-up entrance on load. The favourite (heart) button has a spring pop animation.
-- **Floating sidebar**: pill-shaped drawer with rounded corners and a snappy slide animation
-- **Pill tab bar**: active tab highlighted with a filled pill indicator
-- **Every element targeted**: styling covers cards, indicators, sliders, checkboxes, form inputs, the media player OSD, now playing bar, chapter thumbnails, search page, cast thumbnails (9 responsive breakpoints), login page, detail pages, metadata manager, and the admin dashboard
-- **Responsive**: mobile layout tweaks, ultrawide support, and cast thumbnail scaling across all breakpoints
-- **Customisable**: CSS variables let you retheme without touching the rest of the file
+**Phone and TV.** Both have their own layouts, and the TV one works with a remote.
 
+<img src="docs/screenshots/phone.webp" alt="Home, film, episodes and settings on a phone" width="100%">
 
+<img src="docs/screenshots/tv.webp" alt="Film page on a TV" width="100%">
 
-## Installation
+**Also:** the banner speaks English, French, Spanish and German, and the highlight slides from one tab to the next.
 
-### Linux & MacOS
+## Install
 
-Download the latest **`abyss-setup-vX.X.X.sh`** from the [Releases](https://github.com/AumGupta/abyss-jellyfin/releases/latest) page and run it:
+You need Jellyfin 12 and access to the machine it runs on. The installer asks for your server address and an administrator account. It sends them only to your own server and does not store them.
+
+If you already use Abyss, run this installer on top of it: it replaces Abyss and keeps the rest of your custom CSS.
+
+### Linux and macOS
 
 ```bash
-chmod +x abyss-setup-vX.X.X.sh
-sudo ./abyss-setup-vX.X.X.sh
+curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.0.0/setup.sh -o setup.sh
+sudo bash setup.sh
 ```
-
-> [!NOTE]
-> Requires `curl` and `python3`, which are available by default on most Linux distributions.
-
-For detailed steps go to the [Setup Guide](SETUP.md).
 
 ### Windows
 
-Download the latest **`abyss-setup-vX.X.X.exe`** from the [Releases](https://github.com/AumGupta/abyss-jellyfin/releases/latest) page and run it. The installer will:
+In PowerShell, opened with **Run as administrator**:
 
-- Apply the Abyss CSS to your Jellyfin server automatically
-- Set the client and dashboard themes to Dark
-- Configure your home screen sections in the correct order
-- Install the Spotlight add-on (cinematic home banner)
-- Restart Jellyfin when done
+```powershell
+irm https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.0.0/setup.ps1 | iex
+```
 
-For detailed steps go to the [Setup Guide](SETUP.md).
+### Docker, or by hand
 
+See the [setup guide](SETUP.md).
 
----
+### After installing
 
-> [!NOTE]
-> If you are on Windows.
-> **Windows SmartScreen may show a warning!** It is completely normal, the setup is 100% safe. Click **More info** then **Run anyway**. This happens because the installer is new and hasn't yet built a download reputation with Microsoft.
->
-> <details>
-> <summary><em>Why is this safe to run?</em></summary>
->
-> <br>
->
-> The installer (`abyss-setup.exe`) is automatically compiled from [`setup.ps1`](setup.ps1) via [GitHub Actions](.github/workflows/build-installer.yml) on every release. You can read every line of `setup.ps1` before running, it is plain PowerShell with no obfuscation.
->
-> The installer will ask for your Jellyfin **server URL**, **admin username**, and **admin password**. These are sent directly to your own local Jellyfin server using the standard Jellyfin API, the same API your browser uses when you log in. Nothing is sent to any external server. The credentials are used only to authenticate and apply theme settings, and are never stored anywhere.
->
-> The build process is fully transparent and auditable, click through to the [Actions log](https://github.com/AumGupta/abyss-jellyfin/actions) to see exactly which commit produced the exe you downloaded.
->
-> </details>
+- Reload the page with **Ctrl + F5**, or close and reopen the app.
+- **On each TV**, turn on **Settings > Display > Backdrops**. Jellyfin turns it off on TVs by default, and without it film pages keep Jellyfin's usual layout.
+- A Jellyfin update removes the scripts. Run the installer again afterwards.
 
-### Docker Install
+## Update
 
-The steps to install Abyss inside a docker container can be found in the detailed [SETUP](SETUP.md) guide.
+Run the install command of the [latest release](https://github.com/valentingbt/deeper-abyss/releases/latest). Administrators also see a notice on the home page when a new version is out.
 
-### Manual Install
+The theme has two parts, the CSS and three script files, and **both must be the same version**. That is why the address contains a version number instead of always following the latest changes.
 
-The steps to apply Abyss entirely manually can be found in the detailed [SETUP](SETUP.md) guide.
+## Uninstall
 
-> Quick Preview: 
-> ```css
-> @import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@main/abyss.css');
->```
-> Copy and Paste in the branding section in your jellyfin dashboard.
+Run the installer again and choose **Uninstall**. It removes the theme and leaves your other custom CSS in place.
 
-> [!NOTE]
-> The quick preview import given above is useful only to have a look at how the theme looks, but to actually get the full feel of Abyss, follow all the steps in the SETUP guide.
+## Customise
 
-### Plugin Support
-
-If you use additional plugins, like *Jellyfin Enhanced*, *Media Bar Enhanced*, etc, then you can follow the [Plugin Support](SETUP.md) steps in the SETUP.md guide.
-
-<details>
-
-<summary><h2>Customisation</h2></summary>
-
-Override any of these variables at the top of your **Custom CSS** field, after the `@import` line:
+Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@main/abyss.css');
-
 :root {
-    /* Accent colour: R, G, B only, no rgb() wrapper */
-    --abyss-accent: 245, 245, 247;   /* default: near-white */
-    /* Same colour, space-separated for Jellyfin 12 / MUI */
-    --abyss-accent-channel: 245 245 247;
-
-    /* Corner rounding applied globally */
-    --abyss-radius: 24px;            /* default: 24px */
-
-    /* Episode count / indicator pill background */
-    --abyss-indicator: 55, 55, 55;   /* default: dark grey */
+    --abyss-accent: 100, 160, 255;          /* accent colour: R, G, B */
+    --abyss-accent-channel: 100 160 255;    /* the same colour, with spaces */
+    --abyss-radius: 24px;                   /* rounded corners */
+    --abyss-indicator: 55, 55, 55;          /* background of the small counters */
 }
 ```
 
-### Example accent colours
-
-| Look | Value |
-|---|---|
-| Default (near-white) | `245, 245, 247` |
-| Warm white | `255, 250, 240` |
-| Soft blue | `100, 160, 255` |
-| Teal | `50, 200, 180` |
-| Rose | `255, 100, 120` |
-
-### Lite mode
-
-For lower-power mobile, TV, and embedded clients, import the optional Lite override after the main theme:
+**Slow device?** Add the light version on the line after the theme. It reduces blur, shadows and motion:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@main/abyss.css');
-@import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@main/styles/abyss-lite.css');
+@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.0.0/styles/abyss-lite.css');
 ```
 
-Lite mode keeps the same colours, typography, spacing, and component styling while reducing blur, shadows, and entrance motion.
-
-> NOTE:
-> 
-> You can also change the font by adding a *Google Fonts* (or any other source) `@import` and overriding the `body` font-family after your theme import. For example, to use [Inter](https://fonts.google.com/specimen/Inter):
-> ```css
-> @import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@main/abyss.css');
-> @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
->
-> body {
->     font-family: "Inter", sans-serif;
->     font-optical-sizing: auto;
->     font-style: normal;
->     font-variation-settings: "GRAD" 0;
-> }
-> ```
-> Browse fonts at [fonts.google.com](https://fonts.google.com) and replace `"Inter"` with any family name you pick.
-
-</details>
-
----
+**Plugins.** Styles for [Jellyfin Enhanced and Media Bar Enhanced](SETUP.md#plugins) are included.
 
 ## Compatibility
 
-| Jellyfin version | Status |
+| | |
 |---|---|
-| 12.1.x | Tested (Modern and Legacy web UI) |
-| 10.11.x | Tested |
-| 10.10.x | Should work |
-| Earlier | Untested |
+| Jellyfin 12.4 | Tested |
+| Jellyfin 12.0 to 12.3 | Should work, not tested |
+| Jellyfin 10.11 and earlier | Not supported. Use [Abyss](https://github.com/AumGupta/abyss-jellyfin) |
 
-> [!NOTE] 
-> Jellyfin 12 features a new Material UI (MUI), implemented by *default* via `Settings`>`Display`>`Display Mode`>`Auto`. Since, this is a new interface, changes to Abyss are being constantly made to keep it at par with changes in Jellyfin versions. In case you want to keep the previous look of jellyfin (before versoin 12), they have provide a way to do so by `Settings`>`Display`>`Display Mode`>`Desktop (Legacy)`. Changes will take effect after manually reloading the web client.
+It is tested in Chrome with the desktop, phone and TV layouts. It applies to the browser and to apps that display Jellyfin's web pages. Apps with their own interface, such as Swiftfin or the Android TV app, ignore custom themes.
 
-> [!IMPORTANT]
-> Abyss is built and tested for the **Jellyfin web client** accessed via a desktop browser. The mobile web experience includes layout tweaks but is not the primary focus. The Jellyfin desktop app (Jellyfin Media Player) and TV clients may work but are not specifically targeted and results may vary.
+The Dark theme is required, and the installer selects it. The administration dashboard is not restyled.
 
-<details>
-<summary>Notes</summary>
+## Thanks
 
-- The **Jellyfin admin dashboard** (`/dashboard`) is a separate React app and does not load Custom CSS. Abyss styles the main client only (home, libraries, detail pages, player).
-- Backdrop blur requires `backdrop-filter` support: Chrome, Edge, Safari, and Firefox 103+.
-- The installer selects the Dark base theme for the client and dashboard. Abyss requires Dark to display correctly, so the corresponding theme selectors in both Modern and Legacy web UI are intentionally shown as locked while Dark is active. Selecting another base theme is unsupported.
-
-</details>
-
-## Contributing
-
-Pull requests are welcome. For suggestions, feature requests, or bug reports, open an issue on the [Issues](https://github.com/AumGupta/abyss-jellyfin/issues) page. Please include your Jellyfin version and a screenshot where relevant.
+- [Om Gupta](https://github.com/AumGupta), author of [Abyss](https://github.com/AumGupta/abyss-jellyfin), and its contributors. Most of the code here is theirs. If you like this theme, [give Abyss a star or support its author](https://github.com/AumGupta/abyss-jellyfin).
+- The [Jellyfin](https://jellyfin.org) team.
+- [Blender Studio](https://studio.blender.org), whose open films appear in the screenshots: see the [image credits](docs/screenshots/CREDITS.md).
 
 ## License
 
-Abyss is licensed under the [MIT License](https://github.com/AumGupta/abyss-jellyfin?tab=MIT-1-ov-file).
+[MIT](LICENSE), like Abyss.

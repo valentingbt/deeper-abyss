@@ -2,12 +2,17 @@
 set -euo pipefail
 
 # ==============================================================================
-# Abyss Jellyfin Theme - Linux / macOS Installer / Uninstaller
+# Deeper Abyss for Jellyfin - Linux / macOS Installer / Uninstaller
+# https://github.com/valentingbt/deeper-abyss
+#
+# Based on the installer of Abyss by Om Gupta:
 # https://github.com/AumGupta/abyss-jellyfin
 # ==============================================================================
 
-REPO="${ABYSS_REPO:-AumGupta/abyss-jellyfin}"
-BRANCH="${ABYSS_BRANCH:-main}"
+REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
+# The theme and the scripts must come from the same version, so both are pinned to it.
+# Set by scripts/set-version.sh.
+BRANCH="${ABYSS_BRANCH:-v1.0.0}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 REPO_URL="https://github.com/${REPO}"
 
@@ -66,7 +71,7 @@ show_header() {
     clear
     echo ""
     echo -e "${cyan}  ================================================${reset}"
-    echo -e "  Abyss Theme - $1"
+    echo -e "  Deeper Abyss - $1"
     echo -e "${gray}  ${REPO_URL}${reset}"
     echo -e "${cyan}  ================================================${reset}"
     echo ""
@@ -164,12 +169,14 @@ css = data.get("CustomCss") or ""
 start = "/* ABYSS THEME START */"
 end = "/* ABYSS THEME END */"
 css = re.sub(re.escape(start) + r".*?" + re.escape(end) + r"(?:\r?\n)?", "", css, flags=re.S)
-legacy_import = rf"^[ \t]*@import\s+url\([\"\x27]?https://cdn\.jsdelivr\.net/gh/{re.escape(repo)}@[^/\"\x27)]+/abyss\.css[\"\x27]?\);[ \t]*(?:\r?\n)?"
+# The original Abyss goes too: this theme already contains it
+repos = "|".join(re.escape(r) for r in (repo, "AumGupta/abyss-jellyfin"))
+legacy_import = rf"^[ \t]*@import\s+url\([\"\x27]?https://cdn\.jsdelivr\.net/gh/(?:{repos})@[^/\"\x27)]+/abyss\.css[\"\x27]?\);[ \t]*(?:\r?\n)?"
 css = re.sub(legacy_import, "", css, flags=re.M | re.I)
 css = re.sub(r"^[ \t]*/\* Customise Abyss: https://aumgupta\.github\.io/abyss-jellyfin/ \*/[ \t]*(?:\r?\n)?", "", css, flags=re.M)
 
 if mode == "install":
-    block = f"{start}\n@import url(\x27https://cdn.jsdelivr.net/gh/{repo}@{branch}/abyss.css\x27);\n/* Customise Abyss: https://aumgupta.github.io/abyss-jellyfin/ */\n{end}"
+    block = f"{start}\n@import url(\x27https://cdn.jsdelivr.net/gh/{repo}@{branch}/abyss.css\x27);\n/* Options: https://github.com/{repo}#customise */\n{end}"
     css = block + ("\n" if css else "") + css
 
 data["CustomCss"] = css
@@ -384,7 +391,7 @@ install_abyss() {
         || exit_error "Jellyfin index.html has no closing body tag."
 
     # Apply CSS
-    step "Applying Abyss CSS..."
+    step "Applying Deeper Abyss CSS..."
     local branding
     branding=$(curl -fsSL \
         -X GET "${server_url}/Branding/Configuration" \
@@ -399,7 +406,7 @@ install_abyss() {
             -H "Content-Type: application/json" \
             -H "Authorization: ${api_header}" \
             -d "$updated_branding" >/dev/null 2>&1 \
-            && ok "Abyss CSS applied." \
+            && ok "Deeper Abyss CSS applied." \
             || { fail "Failed to apply CSS."; info "Add manually: Dashboard > General > Custom CSS"; }
     else
         fail "Could not fetch branding config."
@@ -420,7 +427,7 @@ install_abyss() {
         echo ""
         echo -e "${yellow}  Reorder home screen sections?${reset}"
         info "Recommended order: Continue Watching, Next Up, My Media, Recently Added."
-        info "(Recommended for best experience with Abyss)"
+        info "(Recommended for best experience with Deeper Abyss)"
         read -rp "  Reorder sections? [Y/n]: " reorder_choice
         echo ""
         # [Y/n] convention: ENTER (empty) defaults to Yes
@@ -511,9 +518,10 @@ print(json.dumps(d))
     echo -e "${gray}    3. Relaunch Jellyfin Media Player if using the desktop app${reset}"
     echo ""
     echo -e "${green}  Dark theme configured for the client and dashboard.${reset}"
-    info "Abyss requires the Dark base theme to display correctly."
+    info "Deeper Abyss requires the Dark base theme to display correctly."
     echo ""
-    echo -e "${green}  Tip: Turn on 'Show Backdrops' in display settings for best experience.${reset}"
+    echo -e "${green}  On a TV: turn on Settings > Display > Backdrops to get the full-width detail pages.${reset}"
+    info "Jellyfin turns it off by default on TVs, and remembers it for each device."
     echo ""
     read -rp "  Press Enter to exit: "
 }
@@ -551,7 +559,7 @@ uninstall_abyss() {
     echo ""
 
     # Remove Abyss CSS
-    step "Removing Abyss CSS..."
+    step "Removing Deeper Abyss CSS..."
     local branding
     branding=$(curl -fsSL \
         -X GET "${server_url}/Branding/Configuration" \
@@ -565,8 +573,8 @@ uninstall_abyss() {
             -H "Content-Type: application/json" \
             -H "Authorization: ${api_header}" \
             -d "$updated_branding" >/dev/null 2>&1 \
-            && ok "Abyss CSS removed." \
-            || { fail "Failed to remove Abyss CSS."; info "Remove the marked Abyss block manually in Dashboard > General > Custom CSS."; }
+            && ok "Deeper Abyss CSS removed." \
+            || { fail "Failed to remove Deeper Abyss CSS."; info "Remove the marked Abyss block manually in Dashboard > General > Custom CSS."; }
     fi
     echo ""
 

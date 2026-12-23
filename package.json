@@ -1,9 +1,12 @@
 {
-  "name": "abyss-jellyfin",
+  "name": "deeper-abyss",
+  "version": "1.0.0",
+  "description": "A dark, streaming-style theme for Jellyfin 12, based on Abyss",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "browser:fixture": "node tests/browser-server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm test && node --check docs/script.js && bash -n setup.sh && bash -n scripts/docker/abyss-spotlight.sh"
+    "check": "npm test && bash -n setup.sh && bash -n scripts/docker/abyss-spotlight.sh"
   }
 }
