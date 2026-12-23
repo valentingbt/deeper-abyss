@@ -1349,7 +1349,7 @@
     if (!known[id]) return;
     var image = known[id].image && backdropsEnabled(api);
     root.classList.toggle(IMAGE, image);
-    root.classList.toggle(PERSON, !!known[id].person && !image && !root.classList.contains("layout-tv"));
+    root.classList.toggle(PERSON, !!known[id].person && !image);
     if (root.classList.contains(PERSON)) drawPerson(api, id, known[id].person);
     cover(api, known[id]);
     lastId = id;

@@ -3916,9 +3916,9 @@ html[lang^="de"].layout-tv #itemDetailPage:has(.btnReplay:not(.hide)) .btnPlay .
 /* ==========================================================================
    People (actors, directors...): the portrait in large, faded into the page,
    the name, a line of facts, the biography, then the titles in rows.
-   spotlight-loader.js sets .abyss-person on computers, phones and tablets, and
-   adds .abyss-portrait, .abyss-person-facts and the buttons of the rows.
-   TVs, and pages without the script, keep the classic layout.
+   spotlight-loader.js sets .abyss-person and adds .abyss-portrait,
+   .abyss-person-facts and the buttons of the rows.
+   Pages without the script keep the classic layout.
    ========================================================================== */
 .abyss-portrait,
 .abyss-person-facts,
@@ -4203,6 +4203,107 @@ body:has(header.MuiAppBar-root) #itemDetailPage {
 /* Nobody sent a photo: the name starts higher */
 .abyss-person-plain.abyss-person #itemDetailPage .detailPageWrapperContainer {
     padding-top: max(6.5rem, 14vh) !important;
+}
+
+/* TVs: read from the sofa and moved with a remote. The page starts at the top of the screen, texts
+   are larger, and the rows leave room for the poster in use, which grows and gets a frame.
+   Jellyfin brings the button in use to the middle of the screen: high enough, the first one leaves
+   the top of the portrait in sight. */
+.layout-tv.abyss-person #itemDetailPage {
+    padding-top: 0 !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage .detailPageWrapperContainer {
+    padding-top: max(5.2rem, 13vh) !important;
+}
+
+/* Empty here, but with some height */
+.layout-tv.abyss-person #itemDetailPage .detailPageSecondaryContainer {
+    padding-block: 0 !important;
+}
+
+/* The clock and the icons stay readable on a light photo */
+.layout-tv.abyss-person body #itemDetailPage .abyss-portrait::after {
+    height: 9rem;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5) 45%, transparent);
+}
+
+.layout-tv.abyss-person #itemDetailPage .abyss-person-facts {
+    font-size: 1.2rem;
+}
+
+.layout-tv.abyss-person #itemDetailPage .overview {
+    max-width: calc(34em + var(--abyss-side)) !important;
+    font-size: 1.15rem;
+}
+
+.layout-tv.abyss-person #itemDetailPage .overview-controls {
+    margin: 0.5rem 0 0 -1em !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage .overview-expand {
+    margin: 0 !important;
+    padding: 0.4em 1em !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage #listChildrenCollapsible {
+    margin-top: 1.6rem !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage :is(#childrenContent .itemsContainer, .jellyseerr-person-discovery-section > .itemsContainer) {
+    margin-top: -1.4rem !important;
+    padding-block: 2rem !important;
+}
+
+/* Jellyfin Enhanced only darkens the poster in use: same frame as the other posters instead */
+.layout-tv.abyss-person #itemDetailPage .jellyseerr-card:focus-within,
+.layout-tv.abyss-person #itemDetailPage .jellyseerr-card:focus-within .cardScalable {
+    contain: none !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage .jellyseerr-card .cardBox {
+    transition: transform 0.2s;
+}
+
+.layout-tv.abyss-person #itemDetailPage .jellyseerr-card:focus-within .cardBox {
+    transform: scale(1.1);
+}
+
+.layout-tv.abyss-person #itemDetailPage .jellyseerr-card .cardImageContainer:focus {
+    outline: 0.3em solid #fff !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage .jellyseerr-card .cardOverlayContainer {
+    background: none !important;
+}
+
+.layout-tv.abyss-person #itemDetailPage .abyss-row-buttons {
+    display: none !important;
+}
+
+/* Jellyfin keeps the same text size on every TV: less of it where the screen has fewer points */
+@media (max-height: 800px) {
+    .layout-tv.abyss-person #itemDetailPage .overview {
+        max-width: 64vw !important;
+    }
+
+    .layout-tv.abyss-person #itemDetailPage .overview.detail-clamp-text {
+        -webkit-line-clamp: 3 !important;
+    }
+}
+
+@media (max-height: 600px) {
+    .layout-tv.abyss-person #itemDetailPage :is(.abyss-person-facts, .overview) {
+        font-size: 1rem;
+    }
+
+    .layout-tv.abyss-person #itemDetailPage .overview {
+        margin-top: 0.7rem !important;
+    }
+
+    .layout-tv.abyss-person #itemDetailPage .overview.detail-clamp-text {
+        -webkit-line-clamp: 2 !important;
+    }
 }
 
 /* Phones: the portrait over the whole width, the name on the fade under the chin */

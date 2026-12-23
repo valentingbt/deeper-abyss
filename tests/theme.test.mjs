@@ -110,8 +110,10 @@ test('people pages: same names in the script and the theme, nothing shown withou
   for (const name of ['abyss-row-fits', 'abyss-row-end', 'abyss-portrait-shown', 'abyss-person-plain']) {
     assert.ok(theme.includes(`.${name}`), name);
   }
-  // TVs keep the classic page
-  assert.match(loader, /classList\.toggle\(PERSON, [^;]*!root\.classList\.contains\("layout-tv"\)\)/);
+  // On TVs too, with room in the rows for the poster in use and no buttons made for a mouse
+  assert.doesNotMatch(loader, /classList\.toggle\(PERSON, [^;]*layout-tv/);
+  assert.match(theme, /\.layout-tv\.abyss-person #itemDetailPage :is\(#childrenContent \.itemsContainer[^{]*{\s*margin-top: -1\.4rem !important;\s*padding-block: 2rem/);
+  assert.match(theme, /\.layout-tv\.abyss-person #itemDetailPage \.abyss-row-buttons {\s*display: none !important/);
   // display: none would make Jellyfin Enhanced load its whole list
   assert.doesNotMatch(theme, /je-scroll-sentinel {\s*display: none/);
 });
