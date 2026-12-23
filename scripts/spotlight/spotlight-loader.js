@@ -1122,6 +1122,8 @@
 //   .abyss-backdrop-own      layers that belong to the item shown, abyss.css hides the others
 //   .abyss-details-image     (html) the item has a backdrop: streaming-style layout right away
 //   .abyss-details-pending   (html) not known yet: abyss.css keeps the content out of sight
+// In a desktop window narrower than 1000 px Jellyfin loads no backdrop at all: it is put on
+// #itemBackdrop here, the way Jellyfin does it on phones and tablets.
 // The guard and ready classes are only set while this script can answer; without them
 // abyss.css goes back to what Jellyfin shows.
 (function () {
@@ -1132,10 +1134,13 @@
   var IMAGE = "abyss-details-image";
   var PENDING = "abyss-details-pending";
   var OWN = "abyss-backdrop-own";
+  var WIDE = 1000; // width from which Jellyfin loads the backdrops itself
   var root = document.documentElement;
   var known = {}; // item id -> { owners: ids whose backdrops Jellyfin may show, image: has one }
   var reading = {};
   var lastId = null;
+  var page = null; // the detail page shown
+  var covers = new WeakMap(); // #itemBackdrop -> address of the picture put there
 
   function currentId() {
     if (!/^#\/?details/i.test(location.hash)) return null;
@@ -1153,8 +1158,11 @@
 
   // Same rule as Jellyfin: the TV layout needs "Backdrops", the desktop one also shows them
   // for "Details banner", which is on by default. Both settings are kept by the browser.
+  // Phones and tablets only have the banner. TVs narrower than 1000 px keep the classic page.
   function backdropsEnabled(api) {
     var user = api.getCurrentUserId();
+    if (root.classList.contains("layout-tv") && window.innerWidth < WIDE) return false;
+    if (root.classList.contains("layout-mobile")) return localStorage.getItem(user + "-detailsBanner") !== "false";
     if (localStorage.getItem(user + "-enableBackdrops") === "true") return true;
     return !root.classList.contains("layout-tv") && localStorage.getItem(user + "-detailsBanner") !== "false";
   }
@@ -1170,6 +1178,29 @@
     });
   }
 
+  function cover(api, item) {
+    var banner = page && page.querySelector("#itemBackdrop");
+    if (!banner || !root.classList.contains("layout-desktop")) return;
+    var url = item.cover && backdropsEnabled(api) ? api.getScaledImageUrl(item.cover.id, {
+      type: "Backdrop", tag: item.cover.tag, maxWidth: 1920, quality: 90,
+    }) : null;
+    // Once there it stays, even if the window is made wider: Jellyfin only looks at the width
+    // when the page opens
+    if (covers.get(banner) === url || (url && !covers.has(banner) && window.innerWidth >= WIDE)) return;
+    covers.set(banner, url);
+    banner.classList.remove("lazy-hidden", "lazy-image-fadein-fast");
+    banner.style.backgroundImage = "";
+    if (!url) return;
+    banner.classList.add("lazy-hidden");
+    var image = new Image();
+    image.onload = function () {
+      if (covers.get(banner) !== url) return;
+      banner.style.backgroundImage = "url(" + JSON.stringify(url) + ")";
+      banner.classList.replace("lazy-hidden", "lazy-image-fadein-fast");
+    };
+    image.src = url;
+  }
+
   function giveUp() {
     root.classList.remove(GUARD, READY, IMAGE, PENDING);
   }
@@ -1181,6 +1212,7 @@
     root.classList.toggle(PENDING, !known[id]);
     if (!known[id]) return;
     root.classList.toggle(IMAGE, known[id].image && backdropsEnabled(api));
+    cover(api, known[id]);
     lastId = id;
   }
 
@@ -1203,8 +1235,13 @@
     api.getItem(api.getCurrentUserId(), id).then(function (item) {
       var tags = item.BackdropImageTags || [];
       var parentTags = item.ParentBackdropImageTags || [];
+      var source = tags.length ? { id: id, tag: tags[0] }
+        : item.ParentBackdropItemId && parentTags.length ? { id: item.ParentBackdropItemId, tag: parentTags[0] } : null;
+      // Jellyfin leaves these two out on phones and tablets
+      if (root.classList.contains("layout-mobile") && /^(Person|Book)$/.test(item.Type)) source = null;
       known[id] = {
-        image: tags.length > 0 || !!(item.ParentBackdropItemId && parentTags.length),
+        image: !!source,
+        cover: source,
         owners: [id, item.BackdropItemId, item.ParentBackdropItemId].filter(Boolean)
           .map(function (owner) { return owner.replace(/-/g, "").toLowerCase(); }),
       };
@@ -1225,13 +1262,24 @@
 
   ["viewbeforeshow", "viewshow"].forEach(function (name) {
     document.addEventListener(name, function (event) {
-      if (event.target && event.target.id === "itemDetailPage") refresh(name === "viewbeforeshow");
+      if (!event.target || event.target.id !== "itemDetailPage") return;
+      page = event.target;
+      refresh(name === "viewbeforeshow");
     });
   });
   // Runs before the next paint, so a new backdrop is marked before its fade-in starts
   new MutationObserver(mark).observe(root, { attributes: true, attributeFilter: ["data-url"], subtree: true });
 
-  if (document.querySelector("#itemDetailPage:not(.hide)")) refresh(true);
+  var narrow = window.innerWidth < WIDE;
+  window.addEventListener("resize", function () {
+    if (window.innerWidth < WIDE === narrow) return;
+    narrow = !narrow;
+    var id = currentId();
+    if (id && known[id] && window.ApiClient) show(id);
+  });
+
+  page = document.querySelector("#itemDetailPage:not(.hide)");
+  if (page) refresh(true);
 })();
 // Photo of the user on the settings menu. React draws that page, so nothing is added to it:
 // the address goes in a CSS variable that abyss.css shows next to the name. Users without a

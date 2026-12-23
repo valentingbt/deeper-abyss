@@ -66,3 +66,17 @@ test('lite override lowers rendering cost without replacing the theme', () => {
   assert.match(lite, /animation:\s*none/);
   assert.ok(lite.length < 3000, 'lite mode should remain a small override');
 });
+
+test('detail pages with a backdrop never fall back to the classic layout', async () => {
+  const loader = await readFile(new URL('../scripts/spotlight/spotlight-loader.js', import.meta.url), 'utf8');
+  // Two layouts share every screen: narrow portrait, and all the others
+  assert.match(theme, /@media \(max-width: 760px\) and \(orientation: portrait\) {/);
+  assert.match(theme, /@media \(min-width: 760\.02px\), \(orientation: landscape\) {/);
+  assert.doesNotMatch(theme, /@media \(min-width: 1000px\) {/);
+  // Below 1000 px Jellyfin loads no backdrop on desktop: the script does
+  assert.match(loader, /var WIDE = 1000;/);
+  assert.match(loader, /querySelector\("#itemBackdrop"\)/);
+  // The fixes of the classic page must not reach the others
+  const classic = theme.match(/\/\* Desktop layout in a narrow window:[\s\S]*?\/\* =====/)[0];
+  assert.doesNotMatch(classic, /\.layout-desktop(?!:not\(\.abyss-details-image\))/);
+});
