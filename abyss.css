@@ -3564,6 +3564,80 @@ html[lang^="de"].layout-tv #itemDetailPage:has(.btnReplay:not(.hide)) .btnPlay .
 }
 
 
+/* Desktop layout in a narrow window: these pages keep the classic layout, where Jellyfin puts
+   the title and the buttons side by side in a strip of fixed height. The buttons never shrink,
+   so the title was cut, then squeezed to nothing. Give each its own row, and the strip the
+   height they need. */
+@media (max-width: 999.98px) {
+    .layout-desktop #itemDetailPage .detailRibbon {
+        flex-wrap: wrap;
+        height: auto;
+        min-height: 7.2em;
+    }
+
+    .layout-desktop #itemDetailPage :is(.infoWrapper, .mainDetailButtons) {
+        flex: 0 0 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .layout-desktop #itemDetailPage .nameContainer > * {
+        white-space: normal;
+    }
+
+    .layout-desktop #itemDetailPage .mainDetailButtons {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+}
+
+/* The still of an episode never shrinks either: leave room for the title */
+@media (max-width: 799.98px) {
+    .layout-desktop .abyss-episodes .listItemImage.listItemImage-large {
+        width: 24vw !important;
+        min-width: 24vw !important;
+    }
+}
+
+/* Narrower still: play button on its own row, episode title under its still */
+@media (max-width: 639.98px) {
+    .layout-desktop #itemDetailPage .mainDetailButtons .btnPlay {
+        flex: 0 0 100%;
+        justify-content: center;
+        margin: 0 0 0.3em !important;
+    }
+
+    .layout-desktop #itemDetailPage .nextUpSection .card {
+        max-width: 100%;
+    }
+
+    .layout-desktop #itemDetailPage .listItem-content {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    /* Season page: the title goes under the still and the buttons */
+    .layout-desktop #itemDetailPage #childrenContent .listItemBody {
+        order: 1;
+        flex: 0 0 100%;
+        padding-left: 0;
+        box-sizing: border-box;
+    }
+
+    .layout-desktop .abyss-episodes .listItemImage.listItemImage-large {
+        flex: 0 0 100%;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 0 0.6em !important;
+    }
+
+    .layout-desktop .abyss-episodes .listItemBody {
+        flex: 1 1 50%;
+        min-width: 0;
+    }
+}
+
+
 /* ==========================================================================
    Streaming-style detail page, phone layout (items that have a backdrop).
    A tall backdrop with the logo, centred facts, a full-width play button,
