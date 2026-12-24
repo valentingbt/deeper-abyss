@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $REPO     = if ($env:ABYSS_REPO) { $env:ABYSS_REPO } else { "valentingbt/deeper-abyss" }
 # The theme and the scripts must come from the same version, so both are pinned to it.
 # Set by scripts/set-version.sh.
-$BRANCH   = if ($env:ABYSS_BRANCH) { $env:ABYSS_BRANCH } else { "v1.0.5" }
+$BRANCH   = if ($env:ABYSS_BRANCH) { $env:ABYSS_BRANCH } else { "v1.1.0" }
 $RAW      = "https://raw.githubusercontent.com/$REPO/$BRANCH"
 $REPO_URL = "https://github.com/$REPO"
 

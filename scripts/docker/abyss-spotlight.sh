@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
 # Must match the version of the CSS @import. Set by scripts/set-version.sh.
-BRANCH="${ABYSS_BRANCH:-v1.0.5}"
+BRANCH="${ABYSS_BRANCH:-v1.1.0}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 WEB_DIR="${WEB_DIR:-/usr/share/jellyfin/web}"
 UI_DIR="${WEB_DIR}/ui"
