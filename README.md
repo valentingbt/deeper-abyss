@@ -42,55 +42,51 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 **Also:** the banner speaks English, French, Spanish and German, and the highlight slides from one tab to the next.
 
-**Home rows (optional).** This is the only part that needs plugins. With [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections), the home page gets a Top 10 with large numbers, big pictures with logos for Hidden Gems, and release dates written as "Tomorrow" or "29 December". A film you keep in both normal and 4K is shown once. See [what to install](SETUP.md#home-rows).
+**Home rows (optional).** This is the only part that needs other plugins. With [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections), the home page gets a Top 10 with large numbers, big pictures with logos for Hidden Gems, and release dates written as "Tomorrow" or "29 December". A film you keep in both normal and 4K is shown once. See [what to install](SETUP.md#home-rows).
 
 <img src="docs/screenshots/rows.webp" alt="Home page rows: a Top 10 with large numbers, then Hidden Gems with large pictures and logos" width="100%">
 
 ## Install
 
-You need Jellyfin 12 and access to the machine it runs on. No plugin is required. The installer asks for your server address and an administrator account. It sends them only to your own server and does not store them.
+You need Jellyfin 12 and an administrator account. It works the same way on Windows, Linux, macOS and Docker.
 
-If you already use Abyss, run this installer on top of it: it replaces Abyss and keeps the rest of your custom CSS.
+1. In **Dashboard > Plugins**, open the repositories and add this one:
 
-### Linux and macOS
+   ```text
+   https://github.com/valentingbt/deeper-abyss/releases/latest/download/manifest.json
+   ```
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.3/setup.sh -o setup.sh
-sudo bash setup.sh
-```
+2. In the plugin catalogue, install **Deeper Abyss**.
+3. Restart Jellyfin, then reload the page with **Ctrl + F5**, or close and reopen the app.
 
-### Windows
-
-In PowerShell, opened with **Run as administrator**:
-
-```powershell
-irm https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.3/setup.ps1 | iex
-```
-
-### Docker, or by hand
-
-See the [setup guide](SETUP.md).
+**Already using Abyss or an earlier Deeper Abyss?** Do the same. The plugin takes over from it at the restart and keeps the rest of your custom CSS.
 
 ### After installing
 
-- Reload the page with **Ctrl + F5**, or close and reopen the app.
+- In **Settings > Display**, the theme must be **Dark**. It is Jellyfin's default.
 - **On each TV**, turn on **Settings > Display > Backdrops**. Jellyfin turns it off on TVs by default, and without it film pages keep Jellyfin's usual layout.
-- **For the Top 10 and the other extra rows**, add the [optional plugins](SETUP.md#home-rows). The installer does not install them.
-- A Jellyfin update removes the scripts. Run the installer again afterwards.
+- In **Settings > Home**, this order works best: Continue Watching, Next Up, My Media, Recently Added.
+- **For the Top 10 and the other extra rows**, add the [optional plugins](SETUP.md#home-rows).
+
+### Without the plugin
+
+An [installer](SETUP.md#installer) and [manual steps](SETUP.md#by-hand) are still there. With them, each update of the theme or of Jellyfin has to be followed by hand.
 
 ## Update
 
-Run the install command of the [latest release](https://github.com/valentingbt/deeper-abyss/releases/latest). Administrators also see a notice on the home page when a new version is out.
+There is nothing to do: Jellyfin looks for new versions of its plugins every day and downloads them. They apply the next time Jellyfin restarts, and administrators see a notice on the home page until then.
 
-The theme has two parts, the CSS and three script files, and **both must be the same version**. That is why the address contains a version number instead of always following the latest changes.
+If you used the installer, [install the plugin](#install) once to get automatic updates.
 
 ## Uninstall
 
-Run the installer again and choose **Uninstall**. It removes the theme and leaves your other custom CSS in place.
+In **Dashboard > Plugins**, uninstall **Deeper Abyss** and restart Jellyfin. Your other custom CSS stays in place. If you had used the installer before, run it too and choose **Uninstall**.
 
 ## Customise
 
-Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
+The settings of the plugin, in **Dashboard > Plugins > Deeper Abyss**, let you choose the accent colour and turn on a light version for slow devices, with less blur, shadows and motion.
+
+For anything else, add your changes in **Dashboard > Branding > Custom CSS**, after the lines of the theme:
 
 ```css
 :root {
@@ -101,13 +97,7 @@ Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
 }
 ```
 
-**Slow device?** Add the light version on the line after the theme. It reduces blur, shadows and motion:
-
-```css
-@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.3/styles/abyss-lite.css');
-```
-
-**Already using Jellyfin Enhanced or Media Bar Enhanced?** [Matching styles](SETUP.md#plugins) are included.
+**Already using Jellyfin Enhanced or Media Bar Enhanced?** Matching styles are included: turn them on in the settings of the plugin.
 
 ## Compatibility
 
@@ -117,9 +107,9 @@ Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
 | Jellyfin 12.0 to 12.3 | Should work, not tested |
 | Jellyfin 10.11 and earlier | Not supported. Use [Abyss](https://github.com/AumGupta/abyss-jellyfin) |
 
-It is tested in Chrome with the desktop, phone and TV layouts. It applies to the browser and to apps that display Jellyfin's web pages. Apps with their own interface, such as Swiftfin or the Android TV app, ignore custom themes.
+It is tested in Chrome with the desktop, phone and TV layouts. It applies to the browser and to apps that display Jellyfin's web pages. Apps with their own interface, such as Swiftfin or the Android TV app, ignore custom themes. The Samsung TV app carries its own copy of the web pages, so the plugin does not reach it.
 
-The Dark theme is required, and the installer selects it. The administration dashboard is not restyled.
+The Dark theme is required. The administration dashboard is not restyled.
 
 ## Thanks
 

@@ -14,5 +14,5 @@ edit package.json "s/(\"version\": \")$N/\1$1/"
 for f in setup.sh setup.ps1 SETUP.md scripts/docker/abyss-spotlight.sh scripts/spotlight/{spotlight.html,spotlight-loader.js,spotlight-install.bat}; do
   edit "$f" "s#(spotlight(-loader)?\.(html|css|js)\?v=)$N#\1$1#g"
 done
-for f in README.md SETUP.md; do edit "$f" "s#(deeper-abyss[@/]v)$N#\1$1#g"; done
+for f in SETUP.md; do edit "$f" "s#(deeper-abyss[@/]v)$N#\1$1#g"; done
 echo "Version $1"

@@ -9,7 +9,7 @@
 	<link
 		href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"
 		rel="stylesheet" />
-	<link rel="stylesheet" href="spotlight.css?v=1.1.3" />
+	<link rel="stylesheet" href="spotlight.css?v=1.2.0" />
 </head>
 
 <body>
@@ -56,7 +56,7 @@
 
 	<script>
 		// Updated automatically by the installer on each install/update.
-		const ABYSS_SPOTLIGHT_VERSION = '1.1.3';
+		const ABYSS_SPOTLIGHT_VERSION = '1.2.0';
 
 		// UI strings (en, fr, es, de), picked from the language Jellyfin is displayed in (the parent page's <html lang>),
 		// falling back to the browser language, then English.
@@ -65,25 +65,25 @@
 				play: 'Play', resume: 'Resume', playEpisode: 'Play {0}', continueEpisode: 'Continue {0}',
 				viewDetails: 'View item details', viewDetailsFor: 'View details for {0}', showItem: 'Show item {0}',
 				nothingToShow: 'Nothing to show', dismiss: 'Dismiss notification', viewRelease: 'View release',
-				dontShowAgain: "Don't show again", updateAvailable: 'Deeper Abyss v{0} available, download and re-run the installer to update.'
+				dontShowAgain: "Don't show again", updateAvailable: 'Deeper Abyss v{0} available, download and re-run the installer to update.', updateReady: 'Deeper Abyss v{0} is installed. Restart Jellyfin to apply it.'
 			},
 			fr: {
 				play: 'Lecture', resume: 'Reprendre', playEpisode: 'Lire {0}', continueEpisode: 'Continuer {0}',
 				viewDetails: 'Voir les détails', viewDetailsFor: 'Voir les détails de {0}', showItem: 'Afficher l’élément {0}',
 				nothingToShow: 'Rien à afficher', dismiss: 'Fermer la notification', viewRelease: 'Voir la version',
-				dontShowAgain: 'Ne plus afficher', updateAvailable: 'Deeper Abyss v{0} est disponible : téléchargez-le et relancez l’installateur pour mettre à jour.'
+				dontShowAgain: 'Ne plus afficher', updateAvailable: 'Deeper Abyss v{0} est disponible : téléchargez-le et relancez l’installateur pour mettre à jour.', updateReady: 'Deeper Abyss v{0} est installé. Redémarrez Jellyfin pour l’appliquer.'
 			},
 			es: {
 				play: 'Reproducir', resume: 'Reanudar', playEpisode: 'Reproducir {0}', continueEpisode: 'Continuar {0}',
 				viewDetails: 'Ver detalles', viewDetailsFor: 'Ver detalles de {0}', showItem: 'Mostrar elemento {0}',
 				nothingToShow: 'Nada que mostrar', dismiss: 'Cerrar notificación', viewRelease: 'Ver versión',
-				dontShowAgain: 'No volver a mostrar', updateAvailable: 'Deeper Abyss v{0} disponible: descárgalo y vuelve a ejecutar el instalador para actualizar.'
+				dontShowAgain: 'No volver a mostrar', updateAvailable: 'Deeper Abyss v{0} disponible: descárgalo y vuelve a ejecutar el instalador para actualizar.', updateReady: 'Deeper Abyss v{0} está instalado. Reinicia Jellyfin para aplicarlo.'
 			},
 			de: {
 				play: 'Abspielen', resume: 'Fortsetzen', playEpisode: '{0} abspielen', continueEpisode: '{0} fortsetzen',
 				viewDetails: 'Details anzeigen', viewDetailsFor: 'Details zu {0} anzeigen', showItem: 'Element {0} anzeigen',
 				nothingToShow: 'Nichts anzuzeigen', dismiss: 'Benachrichtigung schließen', viewRelease: 'Version ansehen',
-				dontShowAgain: 'Nicht mehr anzeigen', updateAvailable: 'Deeper Abyss v{0} ist verfügbar. Herunterladen und das Installationsprogramm erneut ausführen, um zu aktualisieren.'
+				dontShowAgain: 'Nicht mehr anzeigen', updateAvailable: 'Deeper Abyss v{0} ist verfügbar. Herunterladen und das Installationsprogramm erneut ausführen, um zu aktualisieren.', updateReady: 'Deeper Abyss v{0} ist installiert. Starte Jellyfin neu, um es zu übernehmen.'
 			}
 		};
 
@@ -416,22 +416,33 @@
 				const sessionDismissKey = 'deeper-abyss-update-dismissed';
 				const checkKey = 'deeper-abyss-update-checked-at';
 				if (sessionStorage.getItem(sessionDismissKey)) return;
-				if (Date.now() - Number(sessionStorage.getItem(checkKey) || 0) < 21600000) return;
+				// Served by the plugin: Jellyfin downloads new versions by itself, only the restart is left to do.
+				const fromPlugin = /\/DeeperAbyss\/ui\//i.test(window.location.pathname);
+				if (!fromPlugin && Date.now() - Number(sessionStorage.getItem(checkKey) || 0) < 21600000) return;
 				try {
 					if (base && token && userId) {
 						const admin = await isAdminUser(base, token, userId);
 						if (!admin) return;
 					}
-					const response = await fetch('https://api.github.com/repos/valentingbt/deeper-abyss/releases/latest');
-					sessionStorage.setItem(checkKey, String(Date.now()));
-					if (!response.ok) return;
-					const data = await response.json();
-					const latest = (data.tag_name || '').replace(/^v/, '');
+					let latest = '', link = '';
+					if (fromPlugin) {
+						const response = await fetch(`${base}/DeeperAbyss/Update`, { headers: authHeaders(token) });
+						if (!response.ok) return;
+						const data = await response.json();
+						latest = data.Pending || data.pending || '';
+					} else {
+						const response = await fetch('https://api.github.com/repos/valentingbt/deeper-abyss/releases/latest');
+						sessionStorage.setItem(checkKey, String(Date.now()));
+						if (!response.ok) return;
+						const data = await response.json();
+						latest = (data.tag_name || '').replace(/^v/, '');
+						link = data.html_url;
+					}
 					if (!latest || !semverGt(latest, ABYSS_SPOTLIGHT_VERSION)) return;
 					const muteKey = `deeper-abyss-update-muted-v${latest}`;
 					if (localStorage.getItem(muteKey)) return;
-					$('update-text').textContent = t('updateAvailable', latest);
-					$('update-link').href = data.html_url || `https://github.com/valentingbt/deeper-abyss/releases/tag/v${latest}`;
+					$('update-text').textContent = t(fromPlugin ? 'updateReady' : 'updateAvailable', latest);
+					$('update-link').href = link || `https://github.com/valentingbt/deeper-abyss/releases/tag/v${latest}`;
 					$('update-toast').style.display = 'flex';
 					requestAnimationFrame(() => $('update-toast').classList.add('visible'));
 					const hideToast = () => {

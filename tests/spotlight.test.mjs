@@ -90,3 +90,21 @@ test('TVs: down and up reach the closest row, then its closest element', () => {
   assert.equal(nearest(pool[3].getBoundingClientRect(), 'down', pool).name, 'row 2, card 1');
   assert.equal(nearest(pool[0].getBoundingClientRect(), 'up', pool), null);
 });
+
+test('the update notice: from the plugin only a restart is asked for, and GitHub is not contacted', async () => {
+  const source = script.slice(script.indexOf('async function checkForUpdate'), script.indexOf('Updates are optional')) + '*/ } }';
+  async function run(pathname, replies) {
+    const asked = [], nodes = {};
+    const $ = id => nodes[id] ??= { style: {}, classList: { add() {}, remove() {} }, addEventListener() {} };
+    const store = { getItem: () => null, setItem() {} };
+    const fetch = async url => { asked.push(url); return { ok: true, json: async () => replies }; };
+    const newer = (a, b) => a.localeCompare(b, undefined, { numeric: true }) > 0;
+    const check = new Function('$', 't', 'fetch', 'window', 'sessionStorage', 'localStorage', 'isAdminUser', 'authHeaders', 'semverGt', 'ABYSS_SPOTLIGHT_VERSION', 'requestAnimationFrame', `${source}; return checkForUpdate;`)(
+      $, (key, value) => `${key} ${value}`, fetch, { location: { pathname } }, store, store, async () => true, () => ({}), newer, '1.2.0', run => run());
+    await check('http://tv.lan', 'token', 'me');
+    return { asked, text: nodes['update-text']?.textContent };
+  }
+  assert.deepEqual(await run('/DeeperAbyss/ui/spotlight.html', { Pending: '1.3.0' }), { asked: ['http://tv.lan/DeeperAbyss/Update'], text: 'updateReady 1.3.0' });
+  assert.equal((await run('/jellyfin/DeeperAbyss/ui/spotlight.html', {})).text, undefined);
+  assert.deepEqual(await run('/web/ui/spotlight.html', { tag_name: 'v1.3.0' }), { asked: ['https://api.github.com/repos/valentingbt/deeper-abyss/releases/latest'], text: 'updateAvailable 1.3.0' });
+});

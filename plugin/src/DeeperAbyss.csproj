@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Jellyfin.Plugin.DeeperAbyss</AssemblyName>
+    <RootNamespace>Jellyfin.Plugin.DeeperAbyss</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>none</DebugType>
+    <!-- One version for everything: the one scripts/set-version.sh writes in package.json -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../package.json')), '"version": "([0-9.]+)"').Groups[1].Value).0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- Built against 12.0.0, so that it loads on every Jellyfin 12. Jellyfin provides these files itself. -->
+  <ItemGroup>
+    <PackageReference Include="Jellyfin.Controller" Version="12.0.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Jellyfin.Model" Version="12.0.0" ExcludeAssets="runtime" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="settings.html" LogicalName="settings.html" />
+    <EmbeddedResource Include="../../abyss.css" LogicalName="abyss.css" />
+    <EmbeddedResource Include="../../styles/abyss-*.css" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../scripts/spotlight/spotlight.html" LogicalName="spotlight.html" />
+    <EmbeddedResource Include="../../scripts/spotlight/spotlight.css" LogicalName="spotlight.css" />
+    <EmbeddedResource Include="../../scripts/spotlight/spotlight-loader.js" LogicalName="spotlight-loader.js" />
+  </ItemGroup>
+
+</Project>

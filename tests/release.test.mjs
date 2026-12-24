@@ -11,7 +11,7 @@ test('every file points to the same version', async () => {
   assert.match(await read('scripts/docker/abyss-spotlight.sh'), new RegExp(`ABYSS_BRANCH:-v${version}\\}`));
   assert.match(await read('setup.ps1'), new RegExp(`else \\{ "v${version}" \\}`));
   assert.match(await read('scripts/spotlight/spotlight.html'), new RegExp(`ABYSS_SPOTLIGHT_VERSION = '${version}'`));
-  for (const path of ['README.md', 'SETUP.md']) {
+  for (const path of ['SETUP.md']) {
     const found = [...(await read(path)).matchAll(/deeper-abyss[@/]v(\d+\.\d+\.\d+)/g)].map(match => match[1]);
     assert.ok(found.length > 0, path);
     assert.deepEqual([...new Set(found)], [version], path);
@@ -50,4 +50,13 @@ test('local files linked from the guides exist', async () => {
 test('the original author stays credited', async () => {
   assert.match(await read('LICENSE'), /Copyright \(c\) 2026 Om Gupta/);
   assert.match(await read('README.md'), /github\.com\/AumGupta\/abyss-jellyfin/);
+});
+
+test('the plugin has one identity, and one catalogue address', async () => {
+  const id = (await read('plugin/src/Plugin.cs')).match(/new\("([0-9a-f-]{36})"\)/)[1];
+  assert.ok((await read('plugin/src/settings.html')).includes(`'${id}'`));
+  const build = await read('scripts/plugin/build.sh');
+  assert.ok(build.includes(`"${id}"`));
+  assert.ok(build.includes('/releases/latest/download/manifest.json'));
+  assert.ok((await read('README.md')).includes('https://github.com/valentingbt/deeper-abyss/releases/latest/download/manifest.json'));
 });

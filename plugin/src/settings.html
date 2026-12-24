@@ -1,0 +1,68 @@
+<div id="DeeperAbyssSettings" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button,emby-checkbox">
+  <div data-role="content">
+    <div class="content-primary">
+      <form id="deeperAbyssForm">
+        <div class="sectionTitleContainer flex align-items-center"><h2 class="sectionTitle">Deeper Abyss</h2></div>
+        <p data-t="intro"></p>
+        <div class="checkboxContainer checkboxContainer-withDescription">
+          <label><input is="emby-checkbox" type="checkbox" id="daOwnAccent" /><span data-t="accent"></span></label>
+          <div class="fieldDescription checkboxFieldDescription"><input type="color" id="daAccent" value="#f5f5f7" aria-label="Accent" /></div>
+        </div>
+        <div class="checkboxContainer checkboxContainer-withDescription">
+          <label><input is="emby-checkbox" type="checkbox" id="daLite" /><span data-t="lite"></span></label>
+          <div class="fieldDescription checkboxFieldDescription" data-t="liteHelp"></div>
+        </div>
+        <div class="checkboxContainer checkboxContainer-withDescription">
+          <label><input is="emby-checkbox" type="checkbox" id="daJe" /><span data-t="je"></span></label>
+          <div class="fieldDescription checkboxFieldDescription" data-t="pluginHelp"></div>
+        </div>
+        <div class="checkboxContainer checkboxContainer-withDescription">
+          <label><input is="emby-checkbox" type="checkbox" id="daMbe" /><span data-t="mbe"></span></label>
+          <div class="fieldDescription checkboxFieldDescription" data-t="pluginHelp"></div>
+        </div>
+        <button is="emby-button" type="submit" class="raised button-submit block"><span data-t="save"></span></button>
+        <p class="fieldDescription" data-t="after"></p>
+      </form>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var ID = '6d0b7c0e-3f0a-4f0e-9a51-2c1de0a7b355';
+      var TEXT = {
+        en: { intro: 'The theme updates itself with Jellyfin\'s plugins. A new version applies after a restart of Jellyfin.', accent: 'Choose the accent colour', lite: 'Light version', liteHelp: 'Less blur, shadows and motion, for slow devices.', je: 'Styles for Jellyfin Enhanced', mbe: 'Styles for Media Bar Enhanced', pluginHelp: 'Only if you use this plugin.', save: 'Save', after: 'Reload the page to see the change. Your own CSS stays in Dashboard > Branding and comes after the theme.' },
+        fr: { intro: 'Le thème se met à jour avec les extensions de Jellyfin. Une nouvelle version s\'applique au redémarrage de Jellyfin.', accent: 'Choisir la couleur d\'accent', lite: 'Version légère', liteHelp: 'Moins de flou, d\'ombres et de mouvements, pour les appareils lents.', je: 'Styles pour Jellyfin Enhanced', mbe: 'Styles pour Media Bar Enhanced', pluginHelp: 'Seulement si vous utilisez cette extension.', save: 'Enregistrer', after: 'Rechargez la page pour voir le changement. Votre propre CSS reste dans Tableau de bord > Slogan et passe après le thème.' },
+        es: { intro: 'El tema se actualiza con los complementos de Jellyfin. Una versión nueva se aplica al reiniciar Jellyfin.', accent: 'Elegir el color de acento', lite: 'Versión ligera', liteHelp: 'Menos desenfoque, sombras y movimiento, para dispositivos lentos.', je: 'Estilos para Jellyfin Enhanced', mbe: 'Estilos para Media Bar Enhanced', pluginHelp: 'Solo si usas este complemento.', save: 'Guardar', after: 'Recarga la página para ver el cambio. Tu propio CSS sigue en Panel de control > Personalización de apariencia y se aplica después del tema.' },
+        de: { intro: 'Das Design wird mit den Plugins von Jellyfin aktualisiert. Eine neue Version gilt nach einem Neustart von Jellyfin.', accent: 'Akzentfarbe wählen', lite: 'Leichte Version', liteHelp: 'Weniger Unschärfe, Schatten und Bewegung, für langsame Geräte.', je: 'Stile für Jellyfin Enhanced', mbe: 'Stile für Media Bar Enhanced', pluginHelp: 'Nur wenn du dieses Plugin verwendest.', save: 'Speichern', after: 'Lade die Seite neu, um die Änderung zu sehen. Dein eigenes CSS bleibt unter Übersicht > Branding und kommt nach dem Design.' }
+      };
+      var page = document.getElementById('DeeperAbyssSettings');
+      var get = function (id) { return page.querySelector('#' + id); };
+      var text = TEXT[(document.documentElement.lang || 'en').slice(0, 2)] || TEXT.en;
+      page.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = text[el.dataset.t]; });
+      get('daAccent').setAttribute('aria-label', text.accent);
+
+      get('daAccent').addEventListener('input', function () { get('daOwnAccent').checked = true; });
+      page.addEventListener('pageshow', function () {
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(ID).then(function (config) {
+          get('daOwnAccent').checked = !!config.AccentColor;
+          get('daAccent').value = config.AccentColor || '#f5f5f7';
+          get('daLite').checked = config.Lite;
+          get('daJe').checked = config.JellyfinEnhanced;
+          get('daMbe').checked = config.MediaBarEnhanced;
+          Dashboard.hideLoadingMsg();
+        });
+      });
+      get('deeperAbyssForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        Dashboard.showLoadingMsg();
+        ApiClient.getPluginConfiguration(ID).then(function (config) {
+          config.AccentColor = get('daOwnAccent').checked ? get('daAccent').value : '';
+          config.Lite = get('daLite').checked;
+          config.JellyfinEnhanced = get('daJe').checked;
+          config.MediaBarEnhanced = get('daMbe').checked;
+          return ApiClient.updatePluginConfiguration(ID, config);
+        }).then(Dashboard.processPluginConfigurationUpdateResult);
+      });
+    })();
+  </script>
+</div>
