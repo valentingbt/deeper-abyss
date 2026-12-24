@@ -117,6 +117,24 @@ Media Bar Enhanced 1.9:
 
 Other versions of these plugins may look slightly off.
 
+## Home rows
+
+The rows below need the [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) plugin. Without it, the home page keeps Jellyfin's own rows.
+
+| Row | How to get it |
+|---|---|
+| Top 10 right now | Shows up on its own when [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) is connected to Jellyseerr. It lists what is trending, limited to what each user can already play. It needs at least five such titles |
+| Hidden Gems, with large pictures | Turn on **Hidden Gems** in the plugin's settings |
+| Best of the 1990s, and other decades | Turn on **Decade** in the plugin's settings |
+
+The plugin keeps the list of rows in memory: restart Jellyfin after changing it.
+
+To hide the Top 10, add this after the theme in the custom CSS:
+
+```css
+.AbyssTopTen { display: none !important; }
+```
+
 ## Test another branch
 
 ```bash

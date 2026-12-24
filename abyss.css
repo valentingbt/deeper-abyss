@@ -1158,6 +1158,201 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
     padding: 0 7px !important;
 }
 
+/* Home rows (spotlight-loader.js, with the Home Screen Sections plugin) */
+
+/* Top 10: a large number behind the left edge of each poster. The widths are those Jellyfin
+   gives to its posters, because the number and its room depend on them. */
+.abyss-top-ten {
+    --abyss-poster: 40vw;
+    counter-reset: abyss-rank;
+}
+
+@media (min-width: 25em) {
+    .abyss-top-ten {
+        --abyss-poster: 31.2vw;
+    }
+}
+
+@media (min-width: 43.75em) {
+    .abyss-top-ten {
+        --abyss-poster: 23.1vw;
+    }
+}
+
+@media (min-width: 50em) {
+    .abyss-top-ten {
+        --abyss-poster: 18.5vw;
+    }
+}
+
+@media (min-width: 75em) {
+    .abyss-top-ten {
+        --abyss-poster: 15.5vw;
+    }
+}
+
+@media (min-width: 87.5em) {
+    .abyss-top-ten {
+        --abyss-poster: 13.3vw;
+    }
+}
+
+@media (min-width: 100em) {
+    .abyss-top-ten {
+        --abyss-poster: 11.6vw;
+    }
+}
+
+@media (min-width: 120em) {
+    .abyss-top-ten {
+        --abyss-poster: 10.41vw;
+    }
+}
+
+@media (min-width: 131.25em) {
+    .abyss-top-ten {
+        --abyss-poster: 9.3vw;
+    }
+}
+
+.layout-tv .abyss-top-ten {
+    --abyss-poster: 15.6vw;
+}
+
+.abyss-top-ten > .card {
+    position: relative;
+    width: var(--abyss-poster) !important;
+    margin-left: calc(var(--abyss-poster) * 0.6);
+    contain: layout style; /* no clipping: the number stands outside the card */
+    content-visibility: visible;
+    counter-increment: abyss-rank;
+}
+
+.abyss-top-ten > .card:first-child {
+    margin-left: calc(var(--abyss-poster) * 0.4);
+}
+
+.abyss-top-ten > .card:nth-child(10) {
+    margin-left: calc(var(--abyss-poster) * 1.22);
+}
+
+.abyss-top-ten .cardScalable::before {
+    content: counter(abyss-rank);
+    position: absolute;
+    right: calc(100% - var(--abyss-poster) * 0.12);
+    bottom: 0;
+    font-size: calc(var(--abyss-poster) * 1.42);
+    font-weight: 800;
+    line-height: 0.74;
+    letter-spacing: -0.09em;
+    color: #141414;
+    -webkit-text-stroke: max(3px, 0.022em) rgba(245, 245, 247, 0.72);
+    paint-order: stroke fill;
+    pointer-events: none;
+}
+
+.abyss-top-ten .cardText {
+    display: none;
+}
+
+/* Hidden Gems: large pictures with the logo of the title */
+.HiddenGems .itemsContainer > .overflowBackdropCard {
+    width: 76vw;
+}
+
+@media (min-width: 43.75em) {
+    .HiddenGems .itemsContainer > .overflowBackdropCard {
+        width: 46vw;
+    }
+}
+
+@media (min-width: 75em) {
+    .HiddenGems .itemsContainer > .overflowBackdropCard {
+        width: 36vw;
+    }
+}
+
+.HiddenGems .cardImageContainer:has(> .abyss-card-logo)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.72), transparent 55%);
+}
+
+.abyss-card-logo {
+    display: block !important;
+    position: absolute;
+    z-index: 1;
+    left: 6%;
+    bottom: 9%;
+    max-width: 46%;
+    max-height: 34%;
+    object-fit: contain;
+    object-position: left bottom;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+/* A black logo would vanish on the dark foot of the picture */
+.abyss-card-logo.abyss-dark-logo {
+    filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+.HiddenGems .card:has(.abyss-card-logo) .cardText-first {
+    display: none;
+}
+
+.HiddenGems .card:has(.abyss-card-logo) .cardText-secondary {
+    margin-top: 0.5em;
+}
+
+/* Upcoming titles: the row already says it, and long names end with an ellipsis */
+.upcomingShowCard::before,
+.upcomingMovieCard::before,
+.upcomingMusicCard::before,
+.upcomingBookCard::before {
+    content: none !important;
+}
+
+.homeSectionsContainer .cardText .textActionButton {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Phones: a touch on the poster opens the page, so the play button only hides the picture.
+   It stays on the rows made to carry on watching. */
+.layout-mobile .homeSectionsContainer .verticalSection:not(.ContinueWatching, .NextUp, .ContinueWatchingNextUp) .cardOverlayContainer .cardOverlayButton,
+.layout-mobile .homeSectionsContainer .verticalSection:not(.ContinueWatching, .NextUp, .ContinueWatchingNextUp) .cardOverlayButton-br:not(.cardIndicators) {
+    display: none !important;
+}
+
+/* Episodes left to watch: a small dark pill, like the 4K one */
+.card .cardIndicators .countIndicator {
+    min-width: 0;
+    width: auto;
+    height: auto;
+    margin: 4px;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 5px !important;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.layout-tv .card .cardIndicators .countIndicator {
+    font-size: 18px;
+}
+
+.layout-mobile .card .cardIndicators .countIndicator {
+    margin: 1px;
+    padding: 4px 6px;
+    font-size: 10px;
+}
+
 #indexPage:has(.featurediframe) #favoritesTab {
     margin-top: 7.5rem !important;
 }

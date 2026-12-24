@@ -1686,3 +1686,336 @@
   document.addEventListener("viewshow", onShow);
   document.documentElement.classList.add("abyss-save-bar");
 })();
+
+// Home rows. The rows of the home page come from the Home Screen Sections plugin, which asks
+// the server for a list of rows, then for the titles of each one. Its answers are adjusted
+// here on their way to the page, so the plugin still draws ordinary Jellyfin cards:
+//   - a "Top 10" row is added after the personal rows. It holds what is trending in
+//     Jellyseerr, through Jellyfin Enhanced, and only what the user can already play
+//   - Hidden Gems gets large pictures with the logo of each title
+//   - a film kept in two libraries, normal and 4K, is shown once, in 4K
+//   - upcoming titles say "Tomorrow" or "29 December", in the language of the other rows
+// Without the plugin nothing here runs. Without Jellyseerr there is no Top 10.
+(function () {
+  "use strict";
+
+  var TOP = "AbyssTopTen";
+  var GEMS = "HiddenGems";
+  var TOP_SIZE = 10, TOP_MIN = 5, TOP_PAGES = 6;
+  var HOUR = 3600000;
+  var PERSONAL = ["MyMedia", "ContinueWatching", "NextUp", "ContinueWatchingNextUp", "MyList"];
+  var PICTURES = "Primary,Backdrop,Thumb,Logo";
+  var TEXT = {
+    en: { top: "Top 10 right now", gems: "Hidden gems", decade: "Best of the {0}s", released: "Released {0}" },
+    fr: { top: "Top 10 du moment", gems: "Pépites à découvrir", decade: "Le meilleur des années {0}", released: "Sorti le {0}" },
+    es: { top: "Top 10 del momento", gems: "Joyas por descubrir", decade: "Lo mejor de los años {0}", released: "Estrenado el {0}" },
+    de: { top: "Top 10 im Moment", gems: "Verborgene Schätze", decade: "Das Beste der {0}er", released: "Erschienen am {0}" }
+  };
+  var pageFetch = window.fetch;
+  if (typeof pageFetch !== "function" || typeof window.Response !== "function") return;
+
+  // The plugin may use another language than the page, the one of the server for instance.
+  // Its row titles tell which.
+  var TITLES = {
+    fr: /^(À suivre|Continuer à regarder|Films ajoutés récemment|Séries ajoutées récemment|Mes médias)$/,
+    es: /^(A continuación|Seguir viendo|Películas añadidas recientemente|Series añadidas recientemente|Mis medios)$/,
+    de: /^(Als Nächstes|Weiter ansehen|Kürzlich hinzugefügte (Filme|Serien)|Meine Medien)$/,
+    en: /^(Next Up|Continue Watching|Recently Added (Movies|Shows)|My Media)$/
+  };
+  var rowLanguage = null;
+
+  function language() {
+    var page = document.documentElement.lang || navigator.language || "en";
+    // "en-GB" says more than "en": keep it when both agree
+    return !rowLanguage || page.toLowerCase().split("-")[0] === rowLanguage ? page : rowLanguage;
+  }
+
+  function readLanguage(items) {
+    rowLanguage = Object.keys(TITLES).find(function (lang) {
+      return items.some(function (row) { return TITLES[lang].test(row.DisplayText || ""); });
+    }) || null;
+  }
+
+  function text(key, value, lang) {
+    var strings = TEXT[(lang || language()).toLowerCase().split("-")[0]];
+    return strings ? strings[key].replace("{0}", value) : null;
+  }
+
+  // "Tomorrow", "In 5 days", then the date
+  function when(iso, now, lang) {
+    var date = new Date(iso);
+    if (isNaN(date)) return null;
+    // Midnight UTC is a day without a time: it must not move to the day before in America
+    if (/T00:00:00(\.0+)?Z$/.test(iso)) date = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    var days = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    if (days >= 0 && days < 7) {
+      var near = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(days, "day");
+      return near.charAt(0).toLocaleUpperCase(lang) + near.slice(1);
+    }
+    var format = { day: "numeric", month: days < 0 ? "short" : "long" };
+    if (date.getFullYear() !== now.getFullYear()) format.year = "numeric";
+    var day = new Intl.DateTimeFormat(lang, format).format(date);
+    return days < 0 ? text("released", day, lang) || day : day;
+  }
+
+  // One card for the episodes of a series that come out the same day: "S01E01 - E02"
+  function upcoming(items, now, lang) {
+    var shown = [], byDay = {};
+    items.forEach(function (item) {
+      var ids = item.ProviderIds;
+      if (!ids) { shown.push(item); return; }
+      ids.FormattedDate = when(item.PremiereDate, now, lang) || ids.FormattedDate;
+      if (ids.EpisodeInfo) ids.EpisodeInfo = ids.EpisodeInfo.replace(/ - TB[AD]$/, "");
+      var key = ids.SonarrSeriesId && [ids.SonarrSeriesId, item.ParentIndexNumber, ids.FormattedDate].join("|");
+      var first = key && byDay[key];
+      if (!first) {
+        if (key) byDay[key] = item;
+        shown.push(item);
+        return;
+      }
+      var start = /^S\d+E\d+/.exec(first.ProviderIds.EpisodeInfo || "");
+      var end = /^S\d+(E\d+)/.exec(ids.EpisodeInfo || "");
+      if (start && end) first.ProviderIds.EpisodeInfo = start[0] + " - " + end[1];
+      else shown.push(item);
+    });
+    return shown;
+  }
+
+  function twinKey(item) {
+    return (item.Type === "Movie" || item.Type === "Series") && item.Name
+      ? [item.Type, item.Name, item.ProductionYear].join("|") : null;
+  }
+
+  // Titles that appear more than once, by key
+  function twins(items) {
+    var groups = {}, found = {};
+    items.forEach(function (item) {
+      var key = twinKey(item);
+      if (key) (groups[key] = groups[key] || []).push(item);
+    });
+    Object.keys(groups).forEach(function (key) { if (groups[key].length > 1) found[key] = groups[key]; });
+    return found;
+  }
+
+  // details: id -> { Width, ProviderIds }. Keeps the sharpest copy, where the first one stood.
+  function withoutTwins(items, details) {
+    var groups = twins(items), best = {};
+    function tmdb(item) { return ((details[item.Id] || {}).ProviderIds || {}).Tmdb; }
+    function width(item) { return (details[item.Id] || {}).Width || 0; }
+    Object.keys(groups).forEach(function (key) {
+      var ids = groups[key].map(tmdb).filter(Boolean);
+      if (ids.some(function (id) { return id !== ids[0]; })) return; // two films with the same name
+      best[key] = groups[key].reduce(function (a, b) { return width(b) > width(a) ? b : a; });
+    });
+    var done = {};
+    return items.reduce(function (shown, item) {
+      var key = twinKey(item);
+      if (!key || !best[key]) shown.push(item);
+      else if (!done[key]) { done[key] = true; shown.push(best[key]); }
+      return shown;
+    }, []);
+  }
+
+  // The list of rows: titles in the language of the page, large pictures, and the Top 10
+  function rows(data, firstPage) {
+    if (firstPage) readLanguage(data.Items);
+    data.Items.forEach(function (row) {
+      var decade = /^Best of the (\d{4})s$/.exec(row.DisplayText || "");
+      if (decade) row.DisplayText = text("decade", decade[1]) || row.DisplayText;
+      if (row.Section !== GEMS) return;
+      row.ViewMode = "Landscape";
+      if (row.DisplayText === "Hidden Gems") row.DisplayText = text("gems") || row.DisplayText;
+    });
+    if (!firstPage || !data.Items.length) return data;
+    var at = 0;
+    while (at < data.Items.length && PERSONAL.indexOf(data.Items[at].Section) >= 0) at++;
+    var next = data.Items[at] || data.Items[at - 1];
+    data.Items.splice(at, 0, {
+      Section: TOP, DisplayText: text("top") || TEXT.en.top, Limit: 1, OrderIndex: next.OrderIndex,
+      ContainerClass: "abyss-top-ten", ViewMode: "Portrait", DisplayTitleText: false, ShowDetailsMenu: true
+    });
+    data.TotalRecordCount = data.Items.length;
+    return data;
+  }
+
+  function byId(api, ids, fields) {
+    if (!ids.length) return Promise.resolve([]);
+    return api.getItems(api.getCurrentUserId(), {
+      Ids: ids.join(","), Fields: "PrimaryImageAspectRatio,MediaSourceCount," + fields,
+      EnableImageTypes: PICTURES, ImageTypeLimit: 1
+    }).then(function (result) {
+      var found = {};
+      result.Items.forEach(function (item) { found[item.Id] = item; });
+      return ids.map(function (id) { return found[id]; }).filter(Boolean);
+    });
+  }
+
+  function readTrends(api, page, ids) {
+    return api.getJSON(api.getUrl("JellyfinEnhanced/jellyseerr/discover/trending", { page: page })).then(function (data) {
+      (data.results || []).forEach(function (entry) {
+        var media = entry.mediaInfo || {};
+        var id = String(media.jellyfinMediaId || media.jellyfinMediaId4k || "").replace(/-/g, "").toLowerCase();
+        if (id && ids.indexOf(id) < 0) ids.push(id);
+      });
+      // A few more than ten: some may be in a library this user has no access to
+      if (ids.length >= TOP_SIZE + 4 || page >= TOP_PAGES || page >= (data.totalPages || 0)) return ids;
+      return readTrends(api, page + 1, ids);
+    });
+  }
+
+  var reading = null;
+
+  function topTen(api) {
+    var key = "abyss-top-ten-" + api.serverId() + "-" + api.getCurrentUserId();
+    var kept = null;
+    try { kept = JSON.parse(localStorage.getItem(key)); } catch (e) { /* read again */ }
+    if (!kept || !Array.isArray(kept.ids)) kept = null;
+
+    function refresh() {
+      if (!reading) {
+        reading = readTrends(api, 1, []).catch(function () { return []; }).then(function (ids) {
+          reading = null;
+          try { localStorage.setItem(key, JSON.stringify({ time: Date.now(), ids: ids })); } catch (e) { /* storage full or closed */ }
+          return ids;
+        });
+      }
+      return reading;
+    }
+
+    var old = !kept || Date.now() - kept.time > (kept.ids.length ? 6 * HOUR : HOUR);
+    var fresh = old ? refresh() : null;
+    // A list from earlier is shown at once, and the new one next time
+    return (kept && kept.ids.length ? Promise.resolve(kept.ids) : fresh || Promise.resolve([])).then(function (ids) {
+      return byId(api, ids, "");
+    }).then(function (items) {
+      return items.length < TOP_MIN ? [] : items.slice(0, TOP_SIZE);
+    });
+  }
+
+  // Large cards: the backdrop with the logo on it, or the thumbnail, which has the title in it
+  function largeCards(api, items) {
+    var logos = {};
+    items.forEach(function (item) {
+      var logo = item.ImageTags && item.ImageTags.Logo;
+      if (!logo || !(item.BackdropImageTags || []).length) return;
+      delete item.ImageTags.Thumb;
+      logos[item.Id] = {
+        url: api.getScaledImageUrl(item.Id, { type: "Logo", tag: logo, maxWidth: 520 }),
+        genres: (item.Genres || []).slice(0, 2).join(", ")
+      };
+    });
+    document.querySelectorAll("." + GEMS + " .itemsContainer").forEach(function (container) {
+      var draw = container.abyssDraw || container.getItemsHtml;
+      if (typeof draw !== "function") return;
+      container.abyssDraw = draw;
+      container.getItemsHtml = function () {
+        var html = draw.apply(this, arguments);
+        return typeof html === "string" ? withLogos(html, logos) : html;
+      };
+    });
+    return items;
+  }
+
+  function withLogos(html, logos) {
+    var template = document.createElement("template");
+    template.innerHTML = html;
+    template.content.querySelectorAll(".card[data-id]").forEach(function (card) {
+      var picture = card.querySelector(".cardImageContainer");
+      if (!picture) return;
+      // These cards are about twice as wide as the size Jellyfin asks the picture for
+      var source = picture.getAttribute("data-src");
+      if (source) {
+        picture.setAttribute("data-src", source.replace(/\b(fillWidth|fillHeight|maxWidth|maxHeight)=(\d+)/g, function (all, name, size) {
+          return name + "=" + size * 2;
+        }));
+      }
+      var logo = logos[card.getAttribute("data-id")];
+      if (!logo) return;
+      var image = document.createElement("img");
+      image.className = "abyss-card-logo";
+      image.alt = "";
+      image.style.display = "none"; // abyss.css shows it
+      image.src = logo.url;
+      picture.appendChild(image);
+      var line = card.querySelector(".cardText-secondary bdi");
+      if (line && logo.genres) line.textContent = line.textContent.trim() + "\u2002" + logo.genres;
+    });
+    return template.innerHTML;
+  }
+
+  // pixels: red, green, blue, alpha, and so on. True for a logo drawn in black or nearly.
+  function isDark(pixels) {
+    var light = 0, seen = 0;
+    for (var i = 0; i < pixels.length; i += 4) {
+      var alpha = pixels[i + 3] / 255;
+      light += alpha * (0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2]);
+      seen += alpha;
+    }
+    return seen > 0 && light / seen < 45;
+  }
+
+  document.addEventListener("load", function (event) {
+    var logo = event.target;
+    if (!logo.classList || !logo.classList.contains("abyss-card-logo")) return;
+    try {
+      var canvas = document.createElement("canvas");
+      canvas.width = 48;
+      canvas.height = 24;
+      var context = canvas.getContext("2d");
+      context.drawImage(logo, 0, 0, 48, 24);
+      logo.classList.toggle("abyss-dark-logo", isDark(context.getImageData(0, 0, 48, 24).data));
+    } catch (e) { /* a picture from elsewhere cannot be read: it stays as it is */ }
+  }, true);
+
+  function titles(section, data) {
+    var api = window.ApiClient;
+    if (/^Upcoming/.test(section)) {
+      data.Items = upcoming(data.Items, new Date(), language());
+      return data;
+    }
+    if (!api || PERSONAL.indexOf(section) >= 0) return data;
+    var groups = twins(data.Items);
+    var doubled = Object.keys(groups).reduce(function (ids, key) {
+      return ids.concat(groups[key].map(function (item) { return item.Id; }));
+    }, []);
+    return byId(api, doubled, "ProviderIds,Width").then(function (found) {
+      var details = {};
+      found.forEach(function (item) { details[item.Id] = item; });
+      data.Items = withoutTwins(data.Items, details);
+      if (section !== GEMS) return data;
+      return byId(api, data.Items.map(function (item) { return item.Id; }), "Genres").then(function (items) {
+        data.Items = largeCards(api, items);
+        return data;
+      });
+    }).then(function (result) {
+      result.TotalRecordCount = result.Items.length;
+      return result;
+    });
+  }
+
+  function answer(data) {
+    return new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
+  }
+
+  window.fetch = function (request) {
+    var url = typeof request === "string" ? request : String(request && request.url || request || "");
+    var asked = /\/HomeScreen\/(?:Sections|Section\/([^/?]+))(?:\?|$)/i.exec(url);
+    if (!asked) return pageFetch.apply(this, arguments);
+    if (asked[1] === TOP) {
+      return topTen(window.ApiClient).catch(function () { return []; }).then(function (items) {
+        return answer({ Items: items, TotalRecordCount: items.length, StartIndex: 0 });
+      });
+    }
+    return pageFetch.apply(this, arguments).then(function (response) {
+      if (!response.ok) return response;
+      return response.clone().json().then(function (data) {
+        if (!data || !Array.isArray(data.Items)) return response;
+        return Promise.resolve(asked[1] ? titles(asked[1], data) : rows(data, !/[?&]Page=(?!1(?:&|$))/i.test(url))).then(answer);
+      }).catch(function (error) {
+        console.warn("[deeper-abyss] home rows left as they are", error);
+        return response;
+      });
+    });
+  };
+})();

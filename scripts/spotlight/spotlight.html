@@ -116,7 +116,7 @@
 			const $ = id => document.getElementById(id);
 			const AUTO_INTERVAL = 5000;
 			const REFRESH_INTERVAL = 60000;
-			const FIELDS = 'Overview,RunTimeTicks,UserData,OfficialRating,CommunityRating,SeriesName,SeriesId,ParentIndexNumber,IndexNumber,PlaybackPositionTicks';
+			const FIELDS = 'Overview,RunTimeTicks,UserData,OfficialRating,CommunityRating,SeriesName,SeriesId,ParentIndexNumber,IndexNumber,PlaybackPositionTicks,Width';
 			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 			const imageCache = new Map();
 			const imageSizes = new Map();
@@ -476,14 +476,20 @@
 				];
 				const picked = new Map(combined.map(item => [item.Id, item]));
 
+				// A film kept in two libraries, normal and 4K, takes one place: the sharpest copy.
+				const addRecent = (item, source) => {
+					const twin = [...picked.values()].find(other => other.Id === item.Id ||
+						(other.Type === item.Type && other.Name === item.Name && other.ProductionYear === item.ProductionYear));
+					if (!twin) { if (picked.size < MAX_ITEMS) picked.set(item.Id, { ...item, _source: source }); return; }
+					if (twin._source !== source || twin.Id === item.Id || !((item.Width || 0) > (twin.Width || 0))) return;
+					picked.set(twin.Id, { ...item, _source: source });
+				};
+
 				// Tier 2: top up with recently added movies if below the target minimum.
 				if (picked.size < MIN_ITEMS) {
 					try {
-						const recentMovies = await fetchJson(`${base}/Users/${userId}/Items?Limit=${MAX_ITEMS}&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie&Fields=${FIELDS}`, signal);
-						for (const item of recentMovies.Items || []) {
-							if (picked.size >= MAX_ITEMS) break;
-							if (!picked.has(item.Id)) picked.set(item.Id, { ...item, _source: 'recent-movie' });
-						}
+						const recentMovies = await fetchJson(`${base}/Users/${userId}/Items?Limit=${MAX_ITEMS * 2}&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie&Fields=${FIELDS}`, signal);
+						for (const item of recentMovies.Items || []) addRecent(item, 'recent-movie');
 					} catch (error) {
 						if (error.name === 'AbortError') throw error;
 					}
@@ -492,11 +498,8 @@
 				// Tier 3: still below the minimum -> top up with recently added shows.
 				if (picked.size < MIN_ITEMS) {
 					try {
-						const recentShows = await fetchJson(`${base}/Users/${userId}/Items?Limit=${MAX_ITEMS}&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Series&Fields=${FIELDS}`, signal);
-						for (const item of recentShows.Items || []) {
-							if (picked.size >= MAX_ITEMS) break;
-							if (!picked.has(item.Id)) picked.set(item.Id, { ...item, _source: 'recent-show' });
-						}
+						const recentShows = await fetchJson(`${base}/Users/${userId}/Items?Limit=${MAX_ITEMS * 2}&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Series&Fields=${FIELDS}`, signal);
+						for (const item of recentShows.Items || []) addRecent(item, 'recent-show');
 					} catch (error) {
 						if (error.name === 'AbortError') throw error;
 					}

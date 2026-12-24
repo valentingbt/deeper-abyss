@@ -18,6 +18,8 @@ Based on [Abyss](https://github.com/AumGupta/abyss-jellyfin) by Om Gupta.
 
 Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deeper Abyss keeps all of that and reworks the pages you spend time on.
 
+**Home rows.** With the [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) plugin, the rows no longer all look the same: a Top 10 with large numbers, big pictures with logos for Hidden Gems, and release dates written as "Tomorrow" or "29 December". A film you keep in both normal and 4K is shown once. See [how to turn them on](SETUP.md#home-rows).
+
 **Film and series pages.** The backdrop fills the page, with the title, summary and Play button on top. Quality badges (4K, HDR, 5.1), round cast portraits, an About block and similar titles come below. The previous film's image no longer flashes when you open a page.
 
 <img src="docs/screenshots/movie.webp" alt="Film page with a full-width backdrop" width="100%">
