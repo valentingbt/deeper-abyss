@@ -6,6 +6,7 @@ The [installer](README.md#install) does everything on this page for you. Use thi
 - [Docker with another image](#docker-with-another-image)
 - [By hand](#by-hand)
 - [Plugins](#plugins)
+- [Home rows](#home-rows)
 - [Test another branch](#test-another-branch)
 
 > [!IMPORTANT]
@@ -101,7 +102,7 @@ They provide the home banner, the episode list, the quality badges and the Save 
 
 ## Plugins
 
-Add the line for your plugin after the theme, in the custom CSS.
+The theme works without any plugin. If you use one of these, add its line after the theme, in the custom CSS.
 
 Jellyfin Enhanced 11.3:
 
@@ -119,13 +120,31 @@ Other versions of these plugins may look slightly off.
 
 ## Home rows
 
-The rows below need the [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) plugin. Without it, the home page keeps Jellyfin's own rows.
+Optional. Without these plugins, the home page keeps Jellyfin's own rows and everything else in the theme works the same.
 
-| Row | How to get it |
+### 1. Install Home Screen Sections
+
+1. In **Dashboard > Plugins**, add this repository:
+
+   ```text
+   https://www.iamparadox.dev/jellyfin/plugins/manifest.json
+   ```
+
+2. Install **Home Screen Sections**, and the two plugins it needs: **File Transformation** and **Plugin Pages**.
+3. Restart Jellyfin, then follow [the plugin's own guide](https://github.com/IAmParadox27/jellyfin-plugin-home-sections#installation) to turn it on.
+
+Each version of these plugins is made for one version of Jellyfin. After a Jellyfin update, wait until they are updated too. Deeper Abyss is tested with Home Screen Sections 3.0.4.
+
+### 2. Choose the rows
+
+| Row | What it needs |
 |---|---|
-| Top 10 right now | Shows up on its own when [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced) is connected to Jellyseerr. It lists what is trending, limited to what each user can already play. It needs at least five such titles |
-| Hidden Gems, with large pictures | Turn on **Hidden Gems** in the plugin's settings |
-| Best of the 1990s, and other decades | Turn on **Decade** in the plugin's settings |
+| Hidden Gems, with large pictures | Turn on **Hidden Gems** in the settings of Home Screen Sections |
+| Best of the 1990s, and other decades | Turn on **Decade** in the same place |
+| Upcoming films and episodes, with dates in words | Sonarr or Radarr, connected in the same place |
+| Top 10 right now | [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced), connected to Seerr (formerly Jellyseerr) |
+
+The Top 10 has no setting: it shows up on its own. It lists what is trending, limited to what each user can already play, and needs at least five such titles.
 
 The plugin keeps the list of rows in memory: restart Jellyfin after changing it.
 

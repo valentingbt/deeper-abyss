@@ -18,8 +18,6 @@ Based on [Abyss](https://github.com/AumGupta/abyss-jellyfin) by Om Gupta.
 
 Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deeper Abyss keeps all of that and reworks the pages you spend time on.
 
-**Home rows.** With the [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections) plugin, the rows no longer all look the same: a Top 10 with large numbers, big pictures with logos for Hidden Gems, and release dates written as "Tomorrow" or "29 December". A film you keep in both normal and 4K is shown once. See [how to turn them on](SETUP.md#home-rows).
-
 **Film and series pages.** The backdrop fills the page, with the title, summary and Play button on top. Quality badges (4K, HDR, 5.1), round cast portraits, an About block and similar titles come below. The previous film's image no longer flashes when you open a page.
 
 <img src="docs/screenshots/movie.webp" alt="Film page with a full-width backdrop" width="100%">
@@ -44,9 +42,11 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 **Also:** the banner speaks English, French, Spanish and German, and the highlight slides from one tab to the next.
 
+**Home rows (optional).** This is the only part that needs plugins. With [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections), the home page gets a Top 10 with large numbers, big pictures with logos for Hidden Gems, and release dates written as "Tomorrow" or "29 December". A film you keep in both normal and 4K is shown once. See [what to install](SETUP.md#home-rows).
+
 ## Install
 
-You need Jellyfin 12 and access to the machine it runs on. The installer asks for your server address and an administrator account. It sends them only to your own server and does not store them.
+You need Jellyfin 12 and access to the machine it runs on. No plugin is required. The installer asks for your server address and an administrator account. It sends them only to your own server and does not store them.
 
 If you already use Abyss, run this installer on top of it: it replaces Abyss and keeps the rest of your custom CSS.
 
@@ -73,6 +73,7 @@ See the [setup guide](SETUP.md).
 
 - Reload the page with **Ctrl + F5**, or close and reopen the app.
 - **On each TV**, turn on **Settings > Display > Backdrops**. Jellyfin turns it off on TVs by default, and without it film pages keep Jellyfin's usual layout.
+- **For the Top 10 and the other extra rows**, add the [optional plugins](SETUP.md#home-rows). The installer does not install them.
 - A Jellyfin update removes the scripts. Run the installer again afterwards.
 
 ## Update
@@ -104,7 +105,7 @@ Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
 @import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.1/styles/abyss-lite.css');
 ```
 
-**Plugins.** Styles for [Jellyfin Enhanced and Media Bar Enhanced](SETUP.md#plugins) are included.
+**Already using Jellyfin Enhanced or Media Bar Enhanced?** [Matching styles](SETUP.md#plugins) are included.
 
 ## Compatibility
 
