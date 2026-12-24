@@ -20,7 +20,7 @@ Changes made inside a container are lost when it is updated. This script puts th
 
    ```bash
    mkdir -p ./jellyfin/custom-cont-init.d
-   curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/scripts/docker/abyss-spotlight.sh \
+   curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/scripts/docker/abyss-spotlight.sh \
      -o ./jellyfin/custom-cont-init.d/abyss-spotlight.sh
    chmod +x ./jellyfin/custom-cont-init.d/abyss-spotlight.sh
    ```
@@ -39,7 +39,7 @@ Changes made inside a container are lost when it is updated. This script puts th
 3. In Jellyfin, open **Dashboard > Branding > Custom CSS** and add:
 
    ```css
-   @import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.1/abyss.css');
+   @import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.2/abyss.css');
    ```
 
 4. Run `docker compose up -d`, then follow [the last steps](#3-last-steps).
@@ -51,7 +51,7 @@ To update, repeat steps 1 and 3 with the new version number, then recreate the c
 For `jellyfin/jellyfin` and others, run the installer inside the container as root. It needs `curl` and `python3`. If your image does not have them, install by hand.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/setup.sh -o setup.sh
+curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/setup.sh -o setup.sh
 docker cp setup.sh jellyfin:/tmp/setup.sh
 docker exec -it -u root jellyfin bash /tmp/setup.sh
 ```
@@ -65,7 +65,7 @@ Replace `jellyfin` with the name of your container. Do this again each time the 
 Open **Dashboard > Branding > Custom CSS**, add this line at the top and save:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.1/abyss.css');
+@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.2/abyss.css');
 ```
 
 If the original Abyss is there, remove its line.
@@ -84,14 +84,14 @@ They provide the home banner, the episode list, the quality badges and the Save 
    | Docker (`jellyfin/jellyfin`) | `/jellyfin/jellyfin-web`, inside the container |
 
 2. Create a folder named `ui` in it, and put these three files there:
-   [spotlight.html](https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/scripts/spotlight/spotlight.html),
-   [spotlight.css](https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/scripts/spotlight/spotlight.css),
-   [spotlight-loader.js](https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/scripts/spotlight/spotlight-loader.js).
+   [spotlight.html](https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/scripts/spotlight/spotlight.html),
+   [spotlight.css](https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/scripts/spotlight/spotlight.css),
+   [spotlight-loader.js](https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/scripts/spotlight/spotlight-loader.js).
 
 3. Open `index.html` in the web folder and add this just before `</body>`. When you update, change the version in this line too, otherwise browsers may keep the old files:
 
    ```html
-   <script src="ui/spotlight-loader.js?v=1.1.1" data-abyss-spotlight></script>
+   <script src="ui/spotlight-loader.js?v=1.1.2" data-abyss-spotlight></script>
    ```
 
 ### 3. Last steps
@@ -107,13 +107,13 @@ The theme works without any plugin. If you use one of these, add its line after 
 Jellyfin Enhanced 11.3:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.1/styles/abyss-je.css');
+@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.2/styles/abyss-je.css');
 ```
 
 Media Bar Enhanced 1.9:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.1/styles/abyss-mbe.css');
+@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.2/styles/abyss-mbe.css');
 ```
 
 Other versions of these plugins may look slightly off.

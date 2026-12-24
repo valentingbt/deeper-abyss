@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $REPO     = if ($env:ABYSS_REPO) { $env:ABYSS_REPO } else { "valentingbt/deeper-abyss" }
 # The theme and the scripts must come from the same version, so both are pinned to it.
 # Set by scripts/set-version.sh.
-$BRANCH   = if ($env:ABYSS_BRANCH) { $env:ABYSS_BRANCH } else { "v1.1.1" }
+$BRANCH   = if ($env:ABYSS_BRANCH) { $env:ABYSS_BRANCH } else { "v1.1.2" }
 $RAW      = "https://raw.githubusercontent.com/$REPO/$BRANCH"
 $REPO_URL = "https://github.com/$REPO"
 
@@ -154,7 +154,7 @@ function Set-SpotlightLoader {
     $html = [regex]::Replace($html, "<script[^>]*\bdata-abyss-spotlight\b[^>]*></script>", "", [Text.RegularExpressions.RegexOptions]::IgnoreCase)
     if ($install) {
         if ($html -notmatch "(?i)</body>") { Exit-WithError "Jellyfin index.html has no closing body tag." }
-        $tag = '<script src="ui/spotlight-loader.js?v=1.1.1" data-abyss-spotlight></script>'
+        $tag = '<script src="ui/spotlight-loader.js?v=1.1.2" data-abyss-spotlight></script>'
         $bodyEnd = [regex]::new("</body>", [Text.RegularExpressions.RegexOptions]::IgnoreCase)
         $html = $bodyEnd.Replace($html, "$tag</body>", 1)
     }

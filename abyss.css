@@ -4994,6 +4994,7 @@ body:has(header.MuiAppBar-root) #itemDetailPage {
 @media (max-width: 760px) and (orientation: portrait) {
     :is(.layout-mobile, .layout-desktop) #itemDetailPage:has(> #itemBackdrop:is(.lazy-hidden, .lazy-image-fadein-fast, [style*="background-image"])) .abyss-quality {
         justify-content: center;
+        margin-top: 0.6em;
     }
 }
 

@@ -127,3 +127,8 @@ test('TV film pages: the space above Play stays short, and the credits come afte
   // Only TVs
   for (const line of tv.split('\n')) if (/#itemDetailPage/.test(line)) assert.match(line, /^\s*\.layout-tv:is\(/);
 });
+
+test('phone film pages: the quality badges stay clear of the age rating above them', () => {
+  const [, block] = theme.match(/@media \(max-width: 760px\) and \(orientation: portrait\) \{\s*:is\(\.layout-mobile, \.layout-desktop\) #itemDetailPage[^{]* \.abyss-quality \{([^}]*)\}/);
+  assert.match(block, /margin-top: 0\.\d+em/);
+});

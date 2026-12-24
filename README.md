@@ -55,7 +55,7 @@ If you already use Abyss, run this installer on top of it: it replaces Abyss and
 ### Linux and macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/setup.sh -o setup.sh
+curl -fsSL https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/setup.sh -o setup.sh
 sudo bash setup.sh
 ```
 
@@ -64,7 +64,7 @@ sudo bash setup.sh
 In PowerShell, opened with **Run as administrator**:
 
 ```powershell
-irm https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.1/setup.ps1 | iex
+irm https://raw.githubusercontent.com/valentingbt/deeper-abyss/v1.1.2/setup.ps1 | iex
 ```
 
 ### Docker, or by hand
@@ -104,7 +104,7 @@ Add your changes in **Dashboard > Branding > Custom CSS**, after the theme:
 **Slow device?** Add the light version on the line after the theme. It reduces blur, shadows and motion:
 
 ```css
-@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.1/styles/abyss-lite.css');
+@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.2/styles/abyss-lite.css');
 ```
 
 **Already using Jellyfin Enhanced or Media Bar Enhanced?** [Matching styles](SETUP.md#plugins) are included.
