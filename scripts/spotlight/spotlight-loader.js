@@ -1,12 +1,75 @@
 "use strict";
 
+// --- Early theme ---
+// Jellyfin asks for the custom CSS late: once it has started, and only from its own memory if the
+// last visit is less than a day old. Until then its original look shows. This asks for the same
+// CSS as soon as the page opens, then leaves the place to the copy Jellyfin puts itself.
+(function () {
+  var GIVE_UP = 30000;
+  var early = null;
+
+  // Settings > Display > "Disable server-provided custom CSS code", for the last user of this device.
+  function turnedOff() {
+    try {
+      var servers = JSON.parse(localStorage.getItem("jellyfin_credentials")).Servers;
+      var last = servers.sort(function (a, b) { return (b.DateLastAccessed || 0) - (a.DateLastAccessed || 0); })[0];
+      return localStorage.getItem(last.UserId + "-disableCustomCss") === "true";
+    } catch (e) {
+      return false; // nobody has signed in here yet
+    }
+  }
+
+  function isLoaded(style) {
+    try {
+      return Array.prototype.every.call(style.sheet.cssRules, function (rule) {
+        return rule.type !== 3 || !!rule.styleSheet; // 3: @import
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function show(css) {
+    early = document.createElement("style");
+    early.textContent = css;
+    document.body.insertBefore(early, document.body.firstChild);
+
+    var ready = 0, started = 0;
+    var timer = setInterval(function () {
+      if (!started && window.ApiClient) started = Date.now();
+      var own = Array.prototype.some.call(document.querySelectorAll("style"), function (style) {
+        return style !== early && style.textContent === css && isLoaded(style);
+      });
+      ready = own ? ready + 1 : 0;
+      // Twice in a row: some browsers announce an import before it is applied.
+      if (ready < 2 && !(started && Date.now() - started > GIVE_UP)) return;
+      clearInterval(timer);
+      early.remove();
+    }, 1000);
+  }
+
+  try {
+    if (turnedOff()) return;
+    var request = new XMLHttpRequest();
+    request.open("GET", new URL("../../Branding/Css", document.currentScript.src).href);
+    request.onload = function () {
+      var isCss = /^text\/css/i.test(request.getResponseHeader("Content-Type") || "");
+      if (request.status === 200 && isCss && request.responseText.trim()) show(request.responseText);
+    };
+    request.send();
+  } catch (e) {
+    // Jellyfin shows the theme by itself, only later.
+  }
+})();
+// --- End of early theme ---
+
 (function () {
   var STYLE_ID = "abyss-spotlight-frame-style";
   var FRAME_CLASS = "featurediframe";
 
   // The version is part of each address: Jellyfin lets browsers keep these files for a while,
   // and an old one next to a new one breaks the banner. scripts/set-version.sh writes it.
-  var spotlightFile = "spotlight.html?v=1.1.2";
+  var spotlightFile = "spotlight.html?v=1.1.3";
   var spotlightUrl = "ui/" + spotlightFile;
   try {
     var cs = document.currentScript;
