@@ -141,31 +141,35 @@ body {
 	}
 }
 
-.meta-pill {
+.meta-fact {
 	display: inline-flex;
 	align-items: center;
-	margin-right: 6px;
-	background: rgba(40, 40, 40, 0.75);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	border: 1px solid rgba(255, 255, 255, 0.15);
-	border-radius: 8px;
-	padding: 4px 12px;
-	font-size: 0.78rem;
-	font-weight: 600;
-	color: rgba(255, 255, 255, 0.85);
+	margin: 0 18px 4px 0;
+	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.4;
+	color: rgba(255, 255, 255, 0.88);
+	text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
 	white-space: nowrap;
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	.meta-pill {
-		background: rgba(30, 30, 30, 0.92);
-	}
+.meta-fact:last-child {
+	margin-right: 0;
 }
 
-.meta-pill svg {
+/* The age rating keeps a thin frame, like the certificates on posters. */
+.meta-age {
+	padding: 0 0.45em;
+	font-size: 0.88rem;
+	border: 1px solid rgba(255, 255, 255, 0.5);
+	border-radius: 4px;
+}
+
+.meta-fact svg {
 	flex-shrink: 0;
-	opacity: 0.8;
+	width: 1.2em;
+	height: 1.2em;
+	margin-right: 0.25em;
 }
 
 #progress-wrap {
@@ -498,7 +502,7 @@ body {
 
 
 .tv-mode #content {
-	padding: 20vh 5.5vw 8vh;
+	padding: 20vh 4.3vw 8vh;
 }
 
 .tv-mode #logo {
@@ -516,10 +520,14 @@ body {
 	margin-bottom: 16px;
 }
 
-.tv-mode .meta-pill {
-	font-size: 1.05rem;
-	padding: 6px 16px;
-	border-radius: 10px;
+.tv-mode .meta-fact {
+	font-size: 1.3rem;
+	margin-right: 26px;
+}
+
+.tv-mode .meta-age {
+	font-size: 1.15rem;
+	border-radius: 5px;
 }
 
 .tv-mode #progress-wrap {
@@ -570,6 +578,43 @@ body {
 .tv-mode .dot-far {
 	width: 8px;
 	height: 8px;
+}
+
+/* 720p TVs: the banner is about 500 px high, everything has to fit beside the tabs. */
+@media (max-height: 600px) {
+	.tv-mode #content > * {
+		flex-shrink: 0;
+	}
+
+	.tv-mode #content {
+		padding-top: 0;
+		padding-bottom: 7vh;
+	}
+
+	.tv-mode #logo {
+		max-width: 34vw;
+		max-height: 100px;
+		margin-bottom: 16px;
+	}
+
+	.tv-mode #episode-label {
+		font-size: 1.4rem;
+		margin-bottom: 10px;
+	}
+
+	.tv-mode #plot {
+		-webkit-line-clamp: 2;
+		margin-bottom: 20px;
+	}
+
+	.tv-mode .btn {
+		padding-top: 10px;
+		padding-bottom: 10px;
+	}
+
+	.tv-mode .btn-info {
+		padding: 10px;
+	}
 }
 
 .btn.tv-focused,
@@ -624,7 +669,7 @@ body {
 	#logo {
 		max-width: 100vw;
 		max-height: 150px;
-		margin-bottom: 2px;
+		margin-bottom: 12px;
 	}
 }
 
@@ -651,7 +696,7 @@ body {
 	#logo {
 		max-width: 35vw;
 		max-height: 120px;
-		margin-bottom: 2px;
+		margin-bottom: 12px;
 	}
 }
 

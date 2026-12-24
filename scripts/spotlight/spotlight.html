@@ -56,7 +56,7 @@
 
 	<script>
 		// Updated automatically by the installer on each install/update.
-		const ABYSS_SPOTLIGHT_VERSION = '1.0.4';
+		const ABYSS_SPOTLIGHT_VERSION = '1.0.5';
 
 		// UI strings (en, fr, es, de), picked from the language Jellyfin is displayed in (the parent page's <html lang>),
 		// falling back to the browser language, then English.
@@ -136,13 +136,12 @@
 
 			const SVG_PLAY = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z"/></svg>`;
 			const SVG_INFO = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M423.5-703.5Q400-727 400-760t23.5-56.5Q447-840 480-840t56.5 23.5Q560-793 560-760t-23.5 56.5Q513-680 480-680t-56.5-23.5Zm14 566Q420-155 420-180v-360q0-25 17.5-42.5T480-600q25 0 42.5 17.5T540-540v360q0 25-17.5 42.5T480-120q-25 0-42.5-17.5Z"/></svg>`;
-			const SVG_RATING = `<svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#e3e3e3"><path d="M168-144q-29 0-50.5-21.5T96-216v-528q0-29.7 21.5-50.85Q139-816 168-816h624q29 0 50.5 21.15T864-744v528q0 29-21.5 50.5T792-144H168Zm337.5-154.35Q516-308.7 516-324v-168q0-15.3-10.29-25.65Q495.42-528 480.21-528t-25.71 10.35Q444-507.3 444-492v168q0 15.3 10.29 25.65Q464.58-288 479.79-288t25.71-10.35ZM480-600q14 0 25-11t11-25.5q0-14.5-11-25T479.5-672q-14.5 0-25 10.35T444-636q0 14 10.35 25T480-600ZM168-228h72v-72h-72v72Zm552 0h72v-72h-72v72ZM168-372h72v-72h-72v72Zm552 0h72v-72h-72v72ZM168-516h72v-72h-72v72Zm552 0h72v-72h-72v72ZM168-660h72v-72h-72v72Zm552 0h72v-72h-72v72Z"/></svg>`;
-			const SVG_CLOCK = `<svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#e3e3e3"><path d="M516-510v-174q0-15.3-10.29-25.65Q495.42-720 480.21-720t-25.71 10.35Q444-699.3 444-684v189q0 8 3 14.5t8 11.5l133.85 133.85Q600-324 614.5-324.5 629-325 640-336t11-25.5q0-14.5-11.34-25.75L516-510ZM480-96q-79.38 0-149.19-30T208.5-208.5Q156-261 126-330.96t-30-149.5Q96-560 126-630q30-70 82.5-122t122.46-82q69.96-30 149.5-30t149.55 30.24q70 30.24 121.79 82.08 51.78 51.84 81.99 121.92Q864-559.68 864-480q0 79.38-30 149.19T752-208.5Q700-156 629.87-126T480-96Z"/></svg>`;
-			const SVG_STAR = `<svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#e3e3e3"><path d="m480-285-164 98q-11 6-21.5 5t-18.5-7q-8-6-12-16.5t-1-21.5l43-183-145-123q-9-8-11-18.5t1-20.5q3-10 11-16.5t20-7.5l190-17 75-174q5-11 14-16.5t19-5.5q10 0 19 5.5t14 16.5l75 175 190 16q12 1 20 8t11 17q3 10 .5 20T798-533L654-410l43 183q3 11-1 21.5T684-189q-8 6-18.5 7t-21.5-5l-164-98Z"/></svg>`;
+			const SVG_STAR = `<svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor" aria-hidden="true"><path d="m480-285-164 98q-11 6-21.5 5t-18.5-7q-8-6-12-16.5t-1-21.5l43-183-145-123q-9-8-11-18.5t1-20.5q3-10 11-16.5t20-7.5l190-17 75-174q5-11 14-16.5t19-5.5q10 0 19 5.5t14 16.5l75 175 190 16q12 1 20 8t11 17q3 10 .5 20T798-533L654-410l43 183q3 11-1 21.5T684-189q-8 6-18.5 7t-21.5-5l-164-98Z"/></svg>`;
 
 			function isTvLayout() {
 				try {
-					return window.top.document.body.classList.contains('layout-tv');
+					// Jellyfin puts the layout class on <html>, not on <body>.
+					return window.top.document.documentElement.classList.contains('layout-tv');
 				} catch {
 					return false;
 				}
@@ -173,28 +172,38 @@
 			function refreshTvFocus() {
 				if (!tvMode || !tvActive) return;
 				collectTvFocusables();
+				if (!$('buttons').firstChild) return; // still loading: wait for Play rather than light up a dot
 				setTvFocus(tvFocusIndex);
 			}
 
-			function leaveWidget(direction) {
+			function releaseTvFocus() {
 				tvFocusables.forEach(el => el.classList.remove('tv-focused'));
 				tvActive = false;
 				startAuto();
+			}
+
+			// The page around finds where to go: only it knows its rows, tabs and header.
+			function leaveWidget(direction) {
+				const rect = tvFocusables[tvFocusIndex]?.getBoundingClientRect();
+				const from = rect && { left: rect.left, width: rect.width, top: rect.top, bottom: rect.bottom };
+				releaseTvFocus();
 				try {
-					window.parent.postMessage({ type: 'abyss-spotlight', action: 'leave', direction }, window.location.origin);
+					window.parent.postMessage({ type: 'abyss-spotlight', action: 'leave', direction, from }, window.location.origin);
 				} catch { /* cross-origin parent, nothing abyss can do :) */ }
 			}
 
-			function enterTvFocus() {
+			function enterTvFocus(index = 0) {
 				if (!tvMode || disposed || paused || tvActive) return;
 				tvActive = true;
 				stopAuto();
 				collectTvFocusables();
-				setTvFocus(0);
+				tvFocusIndex = index;
+				setTvFocus(index);
 			}
 
-			window.addEventListener('focus', enterTvFocus);
-			document.addEventListener('focusin', enterTvFocus);
+			window.addEventListener('focus', () => enterTvFocus());
+			document.addEventListener('focusin', () => enterTvFocus());
+			window.addEventListener('blur', () => { if (tvActive) releaseTvFocus(); });
 
 			const BACK_KEYCODES = new Set([461, 10009]); // webOS Back, Tizen Back
 
@@ -283,14 +292,14 @@
 				return remainder > 0 ? `${hours}h ${remainder}m` : `${hours}h`;
 			}
 
-			function metaPillWithIcon(iconSvg, text) {
-				const pill = document.createElement('span');
+			function metaFact(text, className = '', iconSvg = '') {
+				const fact = document.createElement('span');
 				const label = document.createElement('span');
-				pill.className = 'meta-pill';
-				pill.innerHTML = iconSvg;
+				fact.className = `meta-fact ${className}`.trim();
+				fact.innerHTML = iconSvg;
 				label.textContent = String(text);
-				pill.appendChild(label);
-				return pill;
+				fact.appendChild(label);
+				return fact;
 			}
 
 			function navigateTo(route) {
@@ -720,13 +729,15 @@
 				try {
 					const meta = $('meta');
 					while (meta.firstChild) meta.removeChild(meta.firstChild);
-					if (item.OfficialRating) meta.appendChild(metaPillWithIcon(SVG_RATING, item.OfficialRating));
+					// Same facts, in the same order, as on the details pages.
+					if (item.ProductionYear) meta.appendChild(metaFact(item.ProductionYear));
 					const runtime = formatRuntime(item.RunTimeTicks);
-					if (runtime) meta.appendChild(metaPillWithIcon(SVG_CLOCK, runtime));
+					if (runtime) meta.appendChild(metaFact(runtime));
+					if (item.OfficialRating) meta.appendChild(metaFact(item.OfficialRating, 'meta-age'));
 					const rating = Number(item.CommunityRating);
-					if (Number.isFinite(rating) && rating > 0) meta.appendChild(metaPillWithIcon(SVG_STAR, rating.toFixed(1)));
+					if (Number.isFinite(rating) && rating > 0) meta.appendChild(metaFact(rating.toFixed(1), '', SVG_STAR));
 				} catch (error) {
-					console.error('[Abyss Spotlight] meta pills section failed:', error);
+					console.error('[Abyss Spotlight] meta section failed:', error);
 				}
 
 				try {
@@ -817,7 +828,7 @@
 				refreshController?.abort();
 				zoomAnimation?.cancel();
 				zoomAnimation = null;
-				if (tvMode && tvActive) leaveWidget('down');
+				if (tvActive) releaseTvFocus();
 			}
 
 			async function resume() {
@@ -826,6 +837,8 @@
 				paused = false;
 				if (!items.length || Date.now() - lastRefresh > REFRESH_INTERVAL) await refreshItems();
 				else if (wasPaused) await renderItem(currentIndex);
+				// Back on the home page: Jellyfin gives the banner its focus back while it is still paused.
+				if (document.hasFocus()) enterTvFocus();
 				startAuto();
 			}
 
@@ -868,6 +881,7 @@
 				if (action === 'pause') pause();
 				if (action === 'resume') resume();
 				if (action === 'tv-focus') enterTvFocus();
+				if (action === 'tv-stay') enterTvFocus(tvFocusIndex);
 			});
 			document.addEventListener('visibilitychange', () => { document.hidden ? pause() : resume(); });
 			window.addEventListener('pagehide', dispose, { once: true });

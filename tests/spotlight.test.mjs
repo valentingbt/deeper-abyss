@@ -52,3 +52,41 @@ test('spotlight avoids known paint and accessibility regressions', () => {
   assert.match(css, /prefers-reduced-motion/);
   assert.match(html, /id="clickzone"[^>]*aria-label=/);
 });
+
+test('the facts under the logo read as text, in the order of the details pages', () => {
+  const section = script.slice(script.indexOf("const meta = $('meta')"), script.indexOf('meta section failed'));
+  const order = ['item.ProductionYear', 'formatRuntime(item.RunTimeTicks)', 'item.OfficialRating', 'item.CommunityRating'].map(field => section.indexOf(field));
+  assert.ok(order.every(position => position > 0), 'a fact is missing');
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.doesNotMatch(css, /\.meta-pill/);
+  assert.doesNotMatch(css.match(/\.meta-fact \{[^}]*\}/)[0], /background|border/);
+  assert.match(css, /\.meta-age \{[^}]*border: 1px solid/);
+});
+
+test('TVs: the banner knows it is on a TV and lets the remote in and out', () => {
+  // Jellyfin puts the layout class on <html>.
+  assert.match(script, /documentElement\.classList\.contains\('layout-tv'\)/);
+  assert.match(script, /window\.addEventListener\('blur'/);
+  assert.match(script, /document\.hasFocus\(\)\) enterTvFocus/);
+  // Leaving for another page must not pull the focus away from it.
+  const pause = script.slice(script.indexOf('function pause()'), script.indexOf('async function resume()'));
+  assert.doesNotMatch(pause, /leaveWidget/);
+  assert.match(loader, /if \(!document\.documentElement\.classList\.contains\("layout-tv"\)\) return;/);
+  assert.match(loader, /FOCUSABLE_SELECTOR = \["input", "textarea", "select", "button", "a"\]/);
+});
+
+test('TVs: down and up reach the closest row, then its closest element', () => {
+  const source = loader.slice(loader.indexOf('  function isPast('), loader.indexOf('  // The banner lies under'));
+  const nearest = new Function(`${source}; return nearestFocusable;`)();
+  const box = (name, left, top, width, height) => ({
+    name,
+    getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height })
+  });
+  const pool = [box('search', 1650, 30, 55, 55), box('home', 819, 114, 120, 46), box('favorites', 948, 114, 152, 46),
+    box('row 1', 70, 825, 450, 320), box('row 2, card 1', 70, 1300, 300, 480), box('row 2, card 3', 669, 1300, 300, 480)];
+  const dot = box('dot', 895, 700, 28, 9).getBoundingClientRect();
+  assert.equal(nearest(dot, 'down', pool).name, 'row 1');
+  assert.equal(nearest(dot, 'up', pool).name, 'home');
+  assert.equal(nearest(pool[3].getBoundingClientRect(), 'down', pool).name, 'row 2, card 1');
+  assert.equal(nearest(pool[0].getBoundingClientRect(), 'up', pool), null);
+});

@@ -71,7 +71,6 @@
     currentFavoritesTab = null;
     currentIframe = null;
     currentSync = null;
-    spotlightFocused = false;
     document.documentElement.classList.remove("abyss-spotlight-visible");
     clearSpotlightBackdrop();
   }
@@ -162,84 +161,102 @@
   }
 
 
-  var spotlightFocused = false;
+  // What Jellyfin itself lets the remote reach: links, buttons and fields need no class.
+  var FOCUSABLE_SELECTOR = ["input", "textarea", "select", "button", "a"].map(function (tag) {
+    return tag + ':not([tabindex="-1"]):not(:disabled)';
+  }).join(",") + ",.focusable";
 
   function isEditableElement(el) {
     var tag = el && el.tagName;
     return tag === "INPUT" || tag === "TEXTAREA" || (el && el.isContentEditable);
   }
 
-  function nearestFocusable(originRect, direction, pool) {
-    var originX = originRect.left + originRect.width / 2;
-    var originY = direction === "up" ? originRect.top : originRect.bottom;
-
-    var candidates = pool.filter(function (el) {
-      if (!el.isConnected) return false;
+  function focusablesOutside(iframe) {
+    return Array.prototype.slice.call(document.querySelectorAll(FOCUSABLE_SELECTOR)).filter(function (el) {
+      if (el === iframe || el.offsetParent === null && window.getComputedStyle(el).position !== "fixed") return false;
       var r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) return false;
-      return direction === "down" ? r.top >= originRect.bottom - 4 : r.bottom <= originRect.top + 4;
+      return r.width > 0 && r.height > 0 && window.getComputedStyle(el).visibility !== "hidden";
     });
-
-    if (!candidates.length) return null;
-
-    candidates.sort(function (a, b) {
-      var ra = a.getBoundingClientRect();
-      var rb = b.getBoundingClientRect();
-      var da = Math.hypot(ra.left + ra.width / 2 - originX, ra.top - originY);
-      var db = Math.hypot(rb.left + rb.width / 2 - originX, rb.top - originY);
-      return da - db;
-    });
-
-    return candidates[0];
   }
 
-  function enterSpotlight(iframe) {
-    spotlightFocused = true;
-    safe(function () { iframe.focus(); });
-    postToFrame(iframe, "tv-focus");
+  function isPast(rect, origin, direction) {
+    return direction === "down" ? rect.top >= origin.bottom - 4 : rect.bottom <= origin.top + 4;
+  }
+
+  // The closest row first, then the closest element of that row.
+  function nearestFocusable(origin, direction, pool) {
+    var down = direction === "down";
+    var originX = origin.left + origin.width / 2;
+    var next = pool.map(function (el) {
+      return { el: el, rect: el.getBoundingClientRect() };
+    }).filter(function (item) {
+      return isPast(item.rect, origin, direction);
+    }).sort(function (a, b) {
+      return down ? a.rect.top - b.rect.top : b.rect.bottom - a.rect.bottom;
+    });
+    if (!next.length) return null;
+    var row = next[0].rect;
+    function distance(item) {
+      return Math.abs(item.rect.left + item.rect.width / 2 - originX);
+    }
+    return next.filter(function (item) {
+      return item.rect.top < row.bottom && item.rect.bottom > row.top;
+    }).sort(function (a, b) {
+      return distance(a) - distance(b);
+    })[0].el;
+  }
+
+  // The banner lies under the header and the tabs: it comes right after them on the way
+  // down, and right before them on the way up.
+  function isBannerNext(iframe, origin, direction) {
+    var banner = iframe.getBoundingClientRect();
+    if (!banner.height) return false;
+    var below = origin.top >= banner.bottom - 4;
+    if (direction === "up" ? !below : below) return false;
+    return !focusablesOutside(iframe).some(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!isPast(r, origin, direction)) return false;
+      return direction === "up" ? r.top >= banner.bottom - 4 : r.top < banner.bottom - 4;
+    });
   }
 
   document.addEventListener("keydown", function (event) {
-    if (spotlightFocused) return; // events go straight to the iframe's own document while it holds focus
-    if (!currentIframe || !currentIframe.isConnected) return;
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-
+    if (!document.documentElement.classList.contains("layout-tv")) return;
+    if (!currentIframe || !currentIframe.isConnected) return;
     var active = document.activeElement;
-    if (!active || active === document.body || isEditableElement(active)) return;
+    if (!active || active === document.body || active === currentIframe || isEditableElement(active)) return;
+    if (document.querySelector(".dialogContainer .dialog.opened")) return;
 
-    var direction = event.key === "ArrowDown" ? "down" : "up";
-    var pool = Array.prototype.slice.call(document.querySelectorAll(".focusable")).concat([currentIframe]);
-    var nearest = nearestFocusable(active.getBoundingClientRect(), direction, pool);
-
-    if (nearest === currentIframe) {
+    if (isBannerNext(currentIframe, active.getBoundingClientRect(), event.key === "ArrowDown" ? "down" : "up")) {
       event.preventDefault();
       event.stopPropagation();
-      enterSpotlight(currentIframe);
+      safe(function () { currentIframe.focus(); });
+      postToFrame(currentIframe, "tv-focus");
     }
   }, true); // capture phase... runs before Jellyfin's own keydown handling
 
-  function focusNearestOutside(iframe, direction) {
-    try {
-      var rect = iframe.getBoundingClientRect();
-      var pool = Array.prototype.slice
-        .call(document.querySelectorAll(".focusable"))
-        .filter(function (el) { return el !== iframe; });
-      var nearest = nearestFocusable(rect, direction, pool);
-      if (!nearest) return false;
-      nearest.focus();
-      return true;
-    } catch (e) {
-      return false;
-    }
+  // `from` is the button in use inside the banner, so that focus lands next to it.
+  function leaveSpotlight(iframe, direction, from) {
+    var frame = iframe.getBoundingClientRect();
+    if (!frame.height) return;
+    var origin = from ? {
+      left: frame.left + from.left,
+      width: from.width,
+      top: frame.top + from.top,
+      bottom: frame.top + from.bottom
+    } : frame;
+    var nearest = nearestFocusable(origin, direction, focusablesOutside(iframe));
+    if (nearest) nearest.focus();
+    else postToFrame(iframe, "tv-stay");
   }
 
   window.addEventListener("message", function (event) {
     if (!currentIframe || event.source !== currentIframe.contentWindow) return;
     if (!event.data || event.data.type !== "abyss-spotlight") return;
     if (event.data.action === "leave") {
-      spotlightFocused = false;
       safe(function () {
-        focusNearestOutside(currentIframe, event.data.direction || "down");
+        leaveSpotlight(currentIframe, event.data.direction || "down", event.data.from);
       });
       return;
     }
@@ -358,7 +375,6 @@
         iframe.setAttribute("tabindex", "0");
         iframe.src = spotlightUrl;
         iframe.title = "Abyss Spotlight";
-        iframe.addEventListener("blur", function () { spotlightFocused = false; });
         var sections = homeTab.querySelector ? homeTab.querySelector(".sections") : null;
         homeTab.insertBefore(iframe, sections || homeTab.firstChild);
       }
