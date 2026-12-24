@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
 # Must match the version of the CSS @import. Set by scripts/set-version.sh.
-BRANCH="${ABYSS_BRANCH:-v1.1.0}"
+BRANCH="${ABYSS_BRANCH:-v1.1.1}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 WEB_DIR="${WEB_DIR:-/usr/share/jellyfin/web}"
 UI_DIR="${WEB_DIR}/ui"
@@ -73,14 +73,15 @@ for chunk_file in "$WEB_DIR"/home-html.*.chunk.js; do
 done
 
 INDEX_FILE="${WEB_DIR}/index.html"
-LOADER_TAG='<script src="ui/spotlight-loader.js" data-abyss-spotlight></script>'
+LOADER_TAG='<script src="ui/spotlight-loader.js?v=1.1.1" data-abyss-spotlight></script>'
 if [ ! -f "$INDEX_FILE" ]; then
     log "ERROR: Jellyfin index not found at ${INDEX_FILE}"
     exit 1
 fi
 
 html=$(<"$INDEX_FILE")
-html=${html//$LOADER_TAG/}
+# Any version of the tag: the container may still hold the one of an earlier start
+html=$(printf '%s' "$html" | sed -E 's#<script[^>]*data-abyss-spotlight[^>]*></script>##g')
 if [[ "$html" != *"</body>"* ]]; then
     log "ERROR: index.html has no closing body tag"
     exit 1

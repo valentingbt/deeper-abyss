@@ -4,11 +4,14 @@
   var STYLE_ID = "abyss-spotlight-frame-style";
   var FRAME_CLASS = "featurediframe";
 
-  var spotlightUrl = "ui/spotlight.html";
+  // The version is part of each address: Jellyfin lets browsers keep these files for a while,
+  // and an old one next to a new one breaks the banner. scripts/set-version.sh writes it.
+  var spotlightFile = "spotlight.html?v=1.1.1";
+  var spotlightUrl = "ui/" + spotlightFile;
   try {
     var cs = document.currentScript;
     if (cs && cs.src) {
-      spotlightUrl = new URL("spotlight.html", cs.src).href;
+      spotlightUrl = new URL(spotlightFile, cs.src).href;
     }
   } catch (e) {
     // Fall back to the relative default above.

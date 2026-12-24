@@ -12,7 +12,7 @@ set -euo pipefail
 REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
 # The theme and the scripts must come from the same version, so both are pinned to it.
 # Set by scripts/set-version.sh.
-BRANCH="${ABYSS_BRANCH:-v1.1.0}"
+BRANCH="${ABYSS_BRANCH:-v1.1.1}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 REPO_URL="https://github.com/${REPO}"
 
@@ -217,7 +217,7 @@ with open(path, "r", encoding="utf-8") as handle:
     html = handle.read()
 html = re.sub(r"<script[^>]*\bdata-abyss-spotlight\b[^>]*></script>", "", html, flags=re.I)
 if action == "install":
-    tag = "<script src=\"ui/spotlight-loader.js\" data-abyss-spotlight></script>"
+    tag = "<script src=\"ui/spotlight-loader.js?v=1.1.1\" data-abyss-spotlight></script>"
     if "</body>" not in html.lower():
         raise SystemExit("index.html has no closing body tag")
     html = re.sub(r"</body>", tag + "</body>", html, count=1, flags=re.I)

@@ -18,6 +18,21 @@ test('every file points to the same version', async () => {
   }
 });
 
+test('the addresses of the banner files carry the version, so browsers do not mix two releases', async () => {
+  const carriers = {
+    'spotlight-loader.js': ['setup.sh', 'setup.ps1', 'SETUP.md', 'scripts/docker/abyss-spotlight.sh', 'scripts/spotlight/spotlight-install.bat'],
+    'spotlight.html': ['scripts/spotlight/spotlight-loader.js'],
+    'spotlight.css': ['scripts/spotlight/spotlight.html']
+  };
+  for (const [file, paths] of Object.entries(carriers)) {
+    for (const path of paths) {
+      const text = await read(path);
+      assert.ok(text.includes(`${file}?v=${version}`), `${path} -> ${file}`);
+      assert.doesNotMatch(text, new RegExp(`(?:src|href)=\\\\?"(?:ui/)?${file.replaceAll('.', '\\.')}\\\\?"`), path);
+    }
+  }
+});
+
 test('nothing is downloaded from the original project', async () => {
   for (const path of files) {
     assert.doesNotMatch(await read(path), /(?:cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com|api\.github\.com\/repos)\/AumGupta/, path);

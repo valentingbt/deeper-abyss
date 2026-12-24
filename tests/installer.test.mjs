@@ -100,6 +100,7 @@ test('shell index patch and legacy migration round trip safely', { skip: process
     assert.equal(patch('install').status, 0);
     assert.equal(patch('install').status, 0);
     const installedHtml = await readFile(indexPath, 'utf8');
+    assert.match(installedHtml, /spotlight-loader\.js\?v=\d/);
     assert.equal(installedHtml.match(/data-abyss-spotlight/g)?.length, 1);
     assert.equal((await stat(indexPath)).mode & 0o777, 0o640);
     assert.equal(patch('uninstall').status, 0);
