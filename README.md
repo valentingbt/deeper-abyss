@@ -34,7 +34,7 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 **Phone and TV.** Both have their own layouts, and the TV one works with a remote.
 
-<img src="docs/screenshots/phone.webp" alt="Home, film, episodes and settings on a phone" width="100%">
+<img src="docs/screenshots/phone.webp" alt="Home, rows, film and episodes on a phone" width="100%">
 
 <img src="docs/screenshots/tv.webp" alt="Film page on a TV" width="100%">
 
@@ -43,6 +43,8 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 **Also:** the banner speaks English, French, Spanish and German, and the highlight slides from one tab to the next.
 
 **Home rows (optional).** This is the only part that needs plugins. With [Home Screen Sections](https://github.com/IAmParadox27/jellyfin-plugin-home-sections), the home page gets a Top 10 with large numbers, big pictures with logos for Hidden Gems, and release dates written as "Tomorrow" or "29 December". A film you keep in both normal and 4K is shown once. See [what to install](SETUP.md#home-rows).
+
+<img src="docs/screenshots/rows.webp" alt="Home page rows: a Top 10 with large numbers, then Hidden Gems with large pictures and logos" width="100%">
 
 ## Install
 
