@@ -1293,6 +1293,12 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
 }
 
+/* Title already started: above the progress bar, which is 7px high and 1em
+   from the edge */
+.card:has(.itemProgressBar) .abyss-card-logo {
+    bottom: calc(1.7em + 7px);
+}
+
 /* A black logo would vanish on the dark foot of the picture */
 .abyss-card-logo.abyss-dark-logo {
     filter: brightness(0) invert(1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));

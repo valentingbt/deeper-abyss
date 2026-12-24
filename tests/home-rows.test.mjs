@@ -150,3 +150,9 @@ test('the theme draws what the script adds', () => {
   assert.match(css, /\.upcomingMovieCard::before[^{]*\{\s*content: none/);
   assert.match(banner, /const addRecent = /);
 });
+
+test('a logo stays above the progress bar of a title already started', () => {
+  const [, bottom] = css.match(/\.card:has\(\.itemProgressBar\) \.abyss-card-logo \{\s*bottom: ([^;]+);/);
+  assert.match(bottom, /7px/); // the height of the bar
+  assert.match(css, /\.itemProgressBar \{\s*height: 7px;/);
+});
