@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO="${ABYSS_REPO:-valentingbt/deeper-abyss}"
 # Must match the version of the CSS @import. Set by scripts/set-version.sh.
-BRANCH="${ABYSS_BRANCH:-v1.2.0}"
+BRANCH="${ABYSS_BRANCH:-v1.3.0}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 WEB_DIR="${WEB_DIR:-/usr/share/jellyfin/web}"
 UI_DIR="${WEB_DIR}/ui"
@@ -73,7 +73,7 @@ for chunk_file in "$WEB_DIR"/home-html.*.chunk.js; do
 done
 
 INDEX_FILE="${WEB_DIR}/index.html"
-LOADER_TAG='<script src="ui/spotlight-loader.js?v=1.2.0" data-abyss-spotlight></script>'
+LOADER_TAG='<script src="ui/spotlight-loader.js?v=1.3.0" data-abyss-spotlight></script>'
 if [ ! -f "$INDEX_FILE" ]; then
     log "ERROR: Jellyfin index not found at ${INDEX_FILE}"
     exit 1
