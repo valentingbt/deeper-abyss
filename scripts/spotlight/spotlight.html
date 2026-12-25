@@ -118,6 +118,8 @@
 			const AUTO_INTERVAL = 8000;
 			const REFRESH_INTERVAL = 60000;
 			const FIELDS = 'Overview,DateCreated,RecursiveItemCount,Width';
+			// On the page of a library, spotlight-loader.js has chosen the titles
+			const LIBRARY_IDS = (new URLSearchParams(window.location.search).get('ids') || '').split(',').filter(id => /^[0-9a-f-]+$/i.test(id));
 			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 			const imageCache = new Map();
 			let items = [];
@@ -513,6 +515,11 @@
 						return [];
 					}
 				};
+				if (LIBRARY_IDS.length) {
+					const byId = new Map((await list(`Ids=${LIBRARY_IDS.join(',')}`)).map(item => [item.Id, item]));
+					return LIBRARY_IDS.map(id => byId.get(id)).filter(Boolean)
+						.map(item => ({ ...item, _why: item.UserData?.Played ? null : Date.now() - Date.parse(item.DateCreated) < 30 * 86400000 ? 'new' : 'discover' }));
+				}
 				const library = 'Recursive=true&IncludeItemTypes=Movie,Series';
 				const ids = topIds();
 				const [ranked, recent, resume] = await Promise.all([

@@ -56,6 +56,9 @@
     /* Rendering controls used by the optional Lite override */
     --abyss-backdrop-blur: 23px;
     --abyss-glass-blur: 15px;
+
+    /* Film and series libraries open on a showcase. 0 keeps Jellyfin's own page. */
+    --abyss-library: 1;
 }
 
 /* Jellyfin 12 exposes the built-in theme palette as CSS variables. Keep the
@@ -1324,7 +1327,7 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
 
 /* The poster already says the title. It stays under the pictures that do not: episodes, wide
    pictures, titles to come and those without a poster. */
-.homeSectionsContainer .card:is(.overflowPortraitCard, .portraitCard):is([data-type="Movie"], [data-type="Series"]):not(.upcomingShowCard, .upcomingMovieCard, .discover-card):not(:has(.cardImageContainer .cardText)) .cardBox > :is(.cardText, .cardFooter) {
+:is(.homeSectionsContainer, .abyss-library-grid) .card:is(.overflowPortraitCard, .portraitCard):is([data-type="Movie"], [data-type="Series"]):not(.upcomingShowCard, .upcomingMovieCard, .discover-card):not(:has(.cardImageContainer .cardText)) .cardBox > :is(.cardText, .cardFooter) {
     display: none;
 }
 
@@ -1338,6 +1341,314 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
     border-radius: var(--abyss-radius) !important;
     outline-width: 4px !important;
     outline-offset: 4px;
+}
+
+/* Library pages (spotlight-loader.js): the showcase stands in front of Jellyfin's own page,
+   which stays there, out of sight, to play the titles and open their menus */
+.abyss-library {
+    position: relative;
+    min-height: 100vh;
+}
+
+.page:has(> .abyss-library) {
+    padding: 0 !important;
+}
+
+.abyss-library ~ * {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
+.abyss-library-on header.MuiAppBar-root > .MuiToolbar-root + .MuiToolbar-root {
+    display: none;
+}
+
+.abyss-library-on header.MuiAppBar-root + div[aria-hidden="true"] {
+    height: 0 !important;
+}
+
+/* The second row of the bar is hidden: the shade is the one of a single row, once scrolled */
+html.abyss-library-on[data-theme="dark"] header.MuiAppBar-root:has(> .MuiToolbar-root + .MuiToolbar-root) {
+    --abyss-bar-shade: 6.5rem;
+}
+
+html.abyss-library-on[data-theme="dark"] header.MuiAppBar-root:not(.MuiPaper-elevation1):has(> .MuiToolbar-root + .MuiToolbar-root)::after {
+    content: none;
+}
+
+.abyss-library > .sections,
+.abyss-library-grid,
+.abyss-library-bar {
+    animation: abyss-library-in 0.4s var(--abyss-ease);
+}
+
+@keyframes abyss-library-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.abyss-library-bar {
+    position: absolute;
+    z-index: 3;
+    top: 76px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    pointer-events: none; /* the banner is under it */
+}
+
+.abyss-library-bar > * {
+    pointer-events: auto;
+}
+
+.abyss-library-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.45em;
+    margin: 0 0.5em 0 calc(7px + 0.6rem);
+    font-size: 2rem;
+    font-weight: 650;
+    line-height: 1.15;
+    color: #f5f5f7 !important;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+}
+
+.abyss-library-from {
+    color: rgba(255, 255, 255, 0.6);
+    text-decoration: none;
+}
+
+.abyss-library-from::after {
+    content: "\203A";
+    margin-left: 0.45em;
+}
+
+.abyss-library-from:hover {
+    color: #fff;
+}
+
+.abyss-library-name small {
+    font-size: 0.5em;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.abyss-library-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 38px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 38px;
+    background: rgba(28, 28, 30, 0.66);
+    color: #f5f5f7;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.abyss-library-chip .material-icons {
+    margin-right: -6px;
+    font-size: 20px;
+    transition: transform 0.25s var(--abyss-ease);
+}
+
+.abyss-library-chip[aria-expanded="true"] .material-icons {
+    transform: rotate(180deg);
+}
+
+.abyss-library-chip:hover,
+.abyss-library-chip[aria-expanded="true"] {
+    border-color: rgba(255, 255, 255, 0.7);
+    background: rgba(60, 60, 64, 0.8);
+}
+
+.abyss-library a:focus-visible,
+.abyss-library button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.abyss-library-genres {
+    position: relative;
+}
+
+.abyss-library-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    gap: 2px;
+    max-height: min(60vh, 460px);
+    padding: 8px;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: calc(var(--abyss-radius) + 2px);
+    background: #1c1c1e;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+}
+
+.abyss-library-list[hidden],
+.abyss-line-arrows[hidden] {
+    display: none;
+}
+
+.abyss-library-list > a {
+    padding: 9px 26px 9px 14px;
+    border-radius: 8px;
+    color: #f5f5f7;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.abyss-library-list > a:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.abyss-library-list > a[aria-current] {
+    background: #f5f5f7;
+    color: #111;
+}
+
+/* A row that scrolls. The room above and under the posters lets them grow without being cut. */
+.abyss-line {
+    display: flex;
+    margin: -14px 0 -10px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.abyss-line::-webkit-scrollbar {
+    display: none;
+}
+
+.abyss-line > .card {
+    flex: none;
+}
+
+.abyss-library-row .sectionTitleContainer {
+    display: flex;
+    align-items: center;
+}
+
+.abyss-library-more {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.abyss-library-more > span {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.62);
+    transition: color 0.2s;
+}
+
+.abyss-library-more > span > .material-icons {
+    font-size: 20px;
+}
+
+.abyss-library-more:hover > span {
+    color: #fff;
+}
+
+.abyss-line-arrows {
+    display: flex;
+    margin-left: auto;
+    padding-right: 3.3%;
+}
+
+.layout-mobile .abyss-line-arrows {
+    display: none;
+}
+
+/* Every title of a genre, and libraries without a banner */
+.abyss-library-plain {
+    padding-top: 76px;
+}
+
+.abyss-library-plain > .abyss-library-bar {
+    position: relative;
+    top: 0;
+    margin-bottom: 22px;
+}
+
+.abyss-library-grid {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 7px;
+}
+
+.abyss-library-foot {
+    flex: 0 0 100%;
+    height: 1px;
+}
+
+@media (max-width: 43.75em) {
+    .abyss-library-bar {
+        top: 64px;
+        gap: 10px 8px;
+    }
+
+    .abyss-library-plain {
+        padding-top: 64px;
+    }
+
+    .abyss-library-plain > .abyss-library-bar {
+        top: 0;
+        margin-bottom: 14px;
+    }
+
+    .abyss-library-name {
+        flex-basis: 100%;
+        font-size: 1.7rem;
+    }
+
+    .abyss-library-name + * {
+        margin-left: calc(7px + 0.6rem);
+    }
+
+    .abyss-library-chip {
+        min-height: 36px;
+        padding: 0 14px;
+        font-size: 0.9rem;
+    }
+
+    .abyss-library-list {
+        grid-template-columns: repeat(2, minmax(max-content, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .abyss-library > * {
+        animation: none;
+    }
 }
 
 /* The larger card that opens over the one the mouse stops on (spotlight-loader.js) */

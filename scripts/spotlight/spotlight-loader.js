@@ -424,20 +424,24 @@
     return candidates.length ? candidates[candidates.length - 1] : null;
   }
 
+  // Where the banner goes: the showcase of a library (see "Library pages"), or the home page
+  function findPlace() {
+    var library = document.querySelector(".page:not(.hide) > .abyss-library[data-featured]");
+    if (library) return { page: library.parentNode, tab: library, favorites: null };
+    var page = findVisibleById("indexPage");
+    var tab = page && page.querySelector("#homeTab");
+    return tab ? { page: page, tab: tab, favorites: page.querySelector("#favoritesTab") } : null;
+  }
+
   function installSpotlight() {
     var installed = false;
     safe(function () {
-      var indexPage = findVisibleById("indexPage");
-      if (!indexPage) {
+      var place = findPlace();
+      if (!place) {
         clearSpotlightLifecycle();
         return;
       }
-      var homeTab = indexPage.querySelector("#homeTab");
-      if (!homeTab) {
-        clearSpotlightLifecycle();
-        return;
-      }
-      var favoritesTab = indexPage.querySelector("#favoritesTab");
+      var indexPage = place.page, homeTab = place.tab, favoritesTab = place.favorites;
 
       installFrameStyle();
       installBackdropOverlay();
@@ -447,7 +451,8 @@
         iframe = document.createElement("iframe");
         iframe.className = FRAME_CLASS + " focusable";
         iframe.setAttribute("tabindex", "0");
-        iframe.src = spotlightUrl;
+        var featured = homeTab.getAttribute("data-featured");
+        iframe.src = spotlightUrl + (featured ? "&ids=" + featured : "");
         iframe.title = "Abyss Spotlight";
         var sections = homeTab.querySelector ? homeTab.querySelector(".sections") : null;
         homeTab.insertBefore(iframe, sections || homeTab.firstChild);
@@ -479,10 +484,10 @@
     var installScheduled = false;
 
     var scheduleInstall = function () {
+      var place = findPlace();
       var alreadyGood =
-        currentIndexPage && currentIndexPage.isConnected &&
-        currentIndexPage === findVisibleById("indexPage") &&
-        currentHomeTab && currentHomeTab.isConnected &&
+        place && currentIndexPage === place.page &&
+        currentHomeTab === place.tab &&
         currentIframe && currentIframe.isConnected &&
         (!currentFavoritesTab || currentFavoritesTab.isConnected);
       if (alreadyGood) return;
@@ -1761,6 +1766,556 @@
   document.documentElement.classList.add("abyss-save-bar");
 })();
 
+// Library pages. The page of a film or series library opens on a showcase, like the home page:
+// a banner, then rows of posters (the latest, the best rated, then genre by genre). For series,
+// the episodes to watch next come first.
+//   - Jellyfin's own page stays underneath, hidden. "All movies" shows it (&abyss=all in the
+//     address), and it is what plays a title or opens its menu: see press in the home cards
+//   - "See all" and the Genres button open every title of a genre (&abyss=genre-action), so
+//     that the Back button of the browser works everywhere
+//   - genres come in the language of each title's source: they are translated and grouped here,
+//     on screen only. "Comedy" and "Comédie" make one row, nothing changes in the library
+// TVs and the classic layout keep Jellyfin's page. So does --abyss-library: 0 in the custom CSS.
+(function () {
+  "use strict";
+
+  var MARKER = "--abyss-library";
+  var LATEST = 600, ROW = 20, MIN_ROW = 6, MAX_ROWS = 12, SMALL = 20, PAGE = 100;
+  var KEEP = 300000;
+  var DAY = 86400000;
+  var PAGES = { movies: { id: "moviesPage", type: "Movie" }, tv: { id: "tvshowsPage", type: "Series" } };
+  var TEXT = {
+    en: { genres: "Genres", all: "See all", allMovie: "All movies", allSeries: "All shows", nextup: "Next up", newMovie: "Recently added", newSeries: "New episodes", top: "Top rated", previous: "Previous", next: "Next" },
+    fr: { genres: "Genres", all: "Tout voir", allMovie: "Tous les films", allSeries: "Toutes les séries", nextup: "À suivre", newMovie: "Nouveautés", newSeries: "Nouveaux épisodes", top: "Les mieux notés", topSeries: "Les mieux notées", previous: "Précédent", next: "Suivant" },
+    es: { genres: "Géneros", all: "Ver todo", allMovie: "Todas las películas", allSeries: "Todas las series", nextup: "A continuación", newMovie: "Novedades", newSeries: "Nuevos episodios", top: "Mejor valoradas", previous: "Anterior", next: "Siguiente" },
+    de: { genres: "Genres", all: "Alle anzeigen", allMovie: "Alle Filme", allSeries: "Alle Serien", nextup: "Als Nächstes", newMovie: "Neu hinzugefügt", newSeries: "Neue Folgen", top: "Am besten bewertet", previous: "Zurück", next: "Weiter" }
+  };
+  // key: [en, fr, es, de, other names]. The order is the one of the rows.
+  var GENRES = {
+    action: ["Action", "Action", "Acción", "Action", "Action & Adventure", "Action & Abenteuer"],
+    crime: ["Crime", "Policier", "Crimen", "Krimi"],
+    comedy: ["Comedy", "Comédie", "Comedia", "Komödie"],
+    animation: ["Animation", "Animation", "Animación", "Animation"],
+    horror: ["Horror", "Horreur", "Terror", "Horror"],
+    scifi: ["Science fiction", "Science-fiction", "Ciencia ficción", "Science-Fiction", "Sci-Fi", "Sci-Fi & Fantasy"],
+    family: ["Family", "En famille", "En familia", "Familie", "Familial", "Familia", "Children", "Kids", "Enfants", "Jeunesse"],
+    thriller: ["Thriller", "Thriller", "Suspense", "Thriller"],
+    adventure: ["Adventure", "Aventure", "Aventura", "Abenteuer", "Action & Adventure", "Action & Abenteuer"],
+    fantasy: ["Fantasy", "Fantastique", "Fantasía", "Fantasy", "Sci-Fi & Fantasy"],
+    drama: ["Drama", "Drame", "Drama", "Drama"],
+    romance: ["Romance", "Romance", "Romance", "Liebesfilm"],
+    anime: ["Anime", "Anime", "Anime", "Anime"],
+    documentary: ["Documentary", "Documentaire", "Documental", "Dokumentation", "Dokumentarfilm"],
+    mystery: ["Mystery", "Mystère", "Misterio", "Mystery"],
+    history: ["History", "Histoire", "Historia", "Historie"],
+    war: ["War", "Guerre", "Guerra", "Krieg", "Kriegsfilm", "War & Politics"],
+    western: ["Western", "Western", "Western", "Western"],
+    music: ["Music", "Musique", "Música", "Musik", "Musical"],
+    reality: ["Reality", "Téléréalité", "Telerrealidad", "Reality-TV"],
+    miniseries: ["Miniseries", "Mini-séries", "Miniseries", "Miniserien", "Mini-Series", "Mini-série"],
+    sport: ["Sport", "Sport", "Deportes", "Sport", "Sports"],
+    talk: ["Talk show", "Talk-show", "Entrevistas", "Talkshow", "Talk"],
+    news: ["News", "Actualités", "Noticias", "Nachrichten"],
+    soap: ["Soap opera", "Feuilletons", "Telenovelas", "Seifenopern", "Soap"],
+    gameshow: ["Game show", "Jeux télévisés", "Concursos", "Spielshows"],
+    food: ["Food", "Cuisine", "Cocina", "Kochen"],
+    martial: ["Martial arts", "Arts martiaux", "Artes marciales", "Kampfsport"],
+    tvmovie: ["TV movies", "Téléfilms", "Películas de TV", "TV-Filme", "TV Movie", "Téléfilm", "Película de TV", "TV-Film"]
+  };
+  var LANGUAGES = ["en", "fr", "es", "de"];
+  // On a series page, crime comes before action: this is what series are made of
+  var FIRST = { Movie: ["action", "comedy", "horror", "family"], Series: ["crime", "animation", "comedy", "drama"] };
+
+  function language() {
+    var lang = (document.documentElement.lang || navigator.language || "en").toLowerCase().split("-")[0];
+    return TEXT[lang] ? lang : "en";
+  }
+  function text(key) { return TEXT[language()][key] || TEXT.en[key]; }
+
+  // ---- What goes in the page ----
+
+  // "Sci-Fi" and "sci fi", "Comédie" and "comedie"
+  function plain(name) {
+    var bare = String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    return bare || String(name);
+  }
+
+  var keysOf = {};
+  Object.keys(GENRES).forEach(function (key) {
+    GENRES[key].forEach(function (name) {
+      var keys = keysOf[plain(name)] = keysOf[plain(name)] || [];
+      if (keys.indexOf(key) < 0) keys.push(key);
+    });
+  });
+
+  // A genre nobody translated keeps its name
+  function genreKeys(name) { return keysOf[plain(name)] || [plain(name)]; }
+
+  // ["Comedy", "Comédie", "Kaiju"] -> { comedy: { title: "Comédie", names: ["Comedy", "Comédie"] }, kaiju: … }
+  function grouped(names, lang) {
+    var groups = {};
+    names.forEach(function (name) {
+      genreKeys(name).forEach(function (key) {
+        var group = groups[key] = groups[key] || { title: GENRES[key] ? GENRES[key][LANGUAGES.indexOf(lang)] : name, names: [] };
+        if (group.names.indexOf(name) < 0) group.names.push(name);
+      });
+    });
+    return groups;
+  }
+
+  // 0 to 1, the same all day for a title: the page changes from one day to the next, not at each visit
+  function chance(id, day) {
+    var hash = 2166136261, value = id + day;
+    for (var i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+    hash = Math.imul(hash ^ hash >>> 15, 2246822507);
+    return ((hash ^ hash >>> 13) >>> 0) / 4294967296;
+  }
+
+  function started(item) {
+    var data = item.UserData || {};
+    return !!(data.Played || data.PlaybackPositionTicks > 0 || data.PlayedPercentage > 0 ||
+      item.RecursiveItemCount > 0 && data.UnplayedItemCount < item.RecursiveItemCount);
+  }
+
+  // latest: the titles of the library, the last added first. best: the best rated first.
+  // Each title is there once, in the banner or in one row.
+  function arrange(type, latest, best, day) {
+    var used = {};
+    function twin(item) { return [item.Name, item.ProductionYear].join("|"); }
+    function free(item) { return !used[twin(item)]; }
+    function take(list, count) {
+      return list.filter(function (item) {
+        if (count < 1 || !free(item)) return false;
+        count--;
+        return used[twin(item)] = true;
+      });
+    }
+    // 9.8 is the note of a title three people voted for
+    function rating(item) { return item.CommunityRating <= 9.5 ? item.CommunityRating : 0; }
+    // Well rated, not seen yet, and a part of chance
+    function appeal(item, key) {
+      var first = key && item.Genres && item.Genres[0] && genreKeys(item.Genres[0]).indexOf(key) >= 0;
+      return (rating(item) || 5.5) / 10 + (first ? 0.3 : 0) + chance(item.Id, day) * 0.35 - (started(item) ? 1 : 0);
+    }
+    function sorted(list, key) {
+      return list.map(function (item) { return { item: item, appeal: appeal(item, key) }; })
+        .sort(function (a, b) { return b.appeal - a.appeal; }).map(function (entry) { return entry.item; });
+    }
+    function drawable(item) { return (item.BackdropImageTags || []).length > 0; }
+
+    if (latest.length < SMALL) return { banner: sorted(latest.filter(drawable)).slice(0, 5), rows: [], small: true };
+
+    // Thirty titles in rows of twenty would make a single row
+    var size = Math.min(ROW, Math.max(9, Math.ceil(latest.length / 6)));
+    var rows = [{ key: "new", items: take(latest, size) }];
+    var candidates = latest.filter(drawable);
+    var others = candidates.filter(free);
+    // A library hardly larger than the first row: the banner shows titles of that row
+    var banner = sorted(others.length >= 5 ? others : candidates).slice(0, latest.length < 60 ? 4 : 6);
+    take(banner, banner.length);
+    rows.push({ key: "top", items: take(best.filter(function (item) { return rating(item) >= 7; }), size) });
+
+    var byGenre = {};
+    latest.forEach(function (item) {
+      (item.Genres || []).forEach(function (name) {
+        genreKeys(name).forEach(function (key) {
+          var list = byGenre[key] = byGenre[key] || [];
+          if (list.indexOf(item) < 0) list.push(item);
+        });
+      });
+    });
+    var order = FIRST[type].concat(Object.keys(GENRES), Object.keys(byGenre).sort(function (a, b) { return byGenre[b].length - byGenre[a].length; }));
+    order.filter(function (key, index) { return byGenre[key] && order.indexOf(key) === index; }).forEach(function (key) {
+      if (rows.length >= MAX_ROWS || byGenre[key].filter(free).length < MIN_ROW) return;
+      rows.push({ key: "genre-" + key, items: take(sorted(byGenre[key], key), size) });
+    });
+    return { banner: banner, rows: rows.filter(function (row) { return row.key === "new" || row.items.length >= MIN_ROW; }), small: false };
+  }
+
+  // #/movies?topParentId=…&collectionType=movies&abyss=genre-action
+  function read(hash) {
+    var route = /^#\/(movies|tv)(?:\.html)?\?(.*)$/.exec(hash || "");
+    if (!route) return null;
+    var parameters = new URLSearchParams(route[2]);
+    var library = parameters.get("topParentId");
+    if (!library) return null;
+    var view = parameters.get("abyss") || "";
+    parameters.delete("abyss");
+    return { library: library, view: view, page: PAGES[route[1]].id, type: PAGES[route[1]].type, base: "#/" + route[1] + "?" + parameters };
+  }
+
+  // ---- What the server knows ----
+
+  var kept = {}; // library -> { at, answer }
+
+  function ask(where, query) {
+    var api = window.ApiClient;
+    var all = {
+      ParentId: where.library, Recursive: true, IncludeItemTypes: where.type, Fields: "Genres,DateCreated,RecursiveItemCount",
+      EnableImageTypes: "Primary,Backdrop,Logo", ImageTypeLimit: 1
+    };
+    Object.keys(query).forEach(function (key) { all[key] = query[key]; });
+    return api.getItems(api.getCurrentUserId(), all);
+  }
+
+  var ORDER = {
+    Movie: { SortBy: "DateCreated,SortName", SortOrder: "Descending" },
+    Series: { SortBy: "DateLastContentAdded,SortName", SortOrder: "Descending" }
+  };
+  var BEST = { SortBy: "CommunityRating,SortName", SortOrder: "Descending" };
+
+  function library(where) {
+    var api = window.ApiClient, user = api.getCurrentUserId();
+    var key = api.serverId() + user + where.library, old = kept[key];
+    if (old && Date.now() - old.at < KEEP) return old.answer;
+    var answer = Promise.all([
+      ask(where, Object.assign({ Limit: LATEST }, ORDER[where.type])),
+      ask(where, Object.assign({ Limit: 60, MinCommunityRating: 7 }, BEST)),
+      api.getGenres(user, { ParentId: where.library, Recursive: true, IncludeItemTypes: where.type, SortBy: "SortName", EnableImages: false, EnableUserData: false }),
+      api.getItem(user, where.library)
+    ]).then(function (found) {
+      return {
+        latest: found[0].Items, total: found[0].TotalRecordCount, best: found[1].Items, name: found[3].Name,
+        genres: found[2].Items.map(function (genre) { return genre.Name; })
+      };
+    });
+    kept[key] = { at: Date.now(), answer: answer };
+    answer.catch(function () { delete kept[key]; });
+    return answer;
+  }
+
+  // What is being watched, then the next episodes. The page does without it if the server refuses.
+  function nextUp(where) {
+    if (where.type !== "Series" || where.view) return Promise.resolve([]);
+    var api = window.ApiClient, user = api.getCurrentUserId();
+    return Promise.all([
+      api.getItems(user, { ParentId: where.library, Recursive: true, IncludeItemTypes: "Episode", Filters: "IsResumable", SortBy: "DatePlayed", SortOrder: "Descending", Limit: 12, ImageTypeLimit: 1 }),
+      api.getNextUpEpisodes({ UserId: user, ParentId: where.library, Limit: 24, ImageTypeLimit: 1 })
+    ]).then(function (found) {
+      var series = {};
+      return found[0].Items.concat(found[1].Items).filter(function (episode) {
+        return !series[episode.SeriesId] && (series[episode.SeriesId] = true);
+      }).slice(0, ROW);
+    }).catch(function () { return []; });
+  }
+
+  // ---- Drawing ----
+
+  function el(tag, className, content) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content != null) node.textContent = content;
+    return node;
+  }
+
+  function icon(name) {
+    var node = el("span", "material-icons " + name);
+    node.setAttribute("aria-hidden", "true");
+    return node;
+  }
+
+  function link(where, view, className, content) {
+    var node = el("a", className, content);
+    node.href = where.base + (view ? "&abyss=" + encodeURIComponent(view) : "");
+    // Asked for again, the page starts from its top
+    node.addEventListener("click", function () { delete places[node.getAttribute("href")]; });
+    return node;
+  }
+
+  function picture(item, wide) {
+    var images = item.ImageTags || {};
+    var source = images.Primary ? [item.Id, "Primary", images.Primary]
+      : wide && item.ParentThumbImageTag ? [item.ParentThumbItemId, "Thumb", item.ParentThumbImageTag]
+      : wide && (item.ParentBackdropImageTags || [])[0] ? [item.ParentBackdropItemId, "Backdrop", item.ParentBackdropImageTags[0]] : null;
+    if (!source) return null;
+    var sharp = Math.min(window.devicePixelRatio || 1, 2);
+    var width = wide ? 400 : window.innerWidth < 700 ? 160 : 240;
+    return window.ApiClient.getScaledImageUrl(source[0], {
+      type: source[1], tag: source[2], fillWidth: Math.round(width * sharp), fillHeight: Math.round(width * (wide ? 9 / 16 : 1.5) * sharp), quality: 90
+    });
+  }
+
+  function show(card) {
+    var source = card.getAttribute("data-picture");
+    if (source) card.querySelector(".cardImageContainer").style.backgroundImage = 'url("' + source + '")';
+    card.removeAttribute("data-picture");
+  }
+
+  // The pictures of a row are asked for a little before it comes into view
+  var watcher = typeof IntersectionObserver === "function" ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      watcher.unobserve(entry.target);
+      if (entry.target.abyssSeen) entry.target.abyssSeen();
+      else if (entry.target.matches(".card")) show(entry.target);
+      else entry.target.querySelectorAll(".card[data-picture]").forEach(show);
+    });
+  }, { rootMargin: "500px 0px" }) : null;
+
+  // The same marks as Jellyfin's cards: its styles, abyss.css and the larger card rely on them
+  function drawCard(item, shape) {
+    var wide = shape === "overflowBackdrop", data = item.UserData || {};
+    var card = el("div", "card " + shape + "Card card-hoverable card-withuserdata");
+    card.setAttribute("data-id", item.Id);
+    card.setAttribute("data-type", item.Type);
+    card.setAttribute("data-serverid", item.ServerId);
+    card.setAttribute("data-positionticks", String(data.PlaybackPositionTicks || 0));
+    var box = card.appendChild(el("div", "cardBox cardBox-bottompadded"));
+    var scalable = box.appendChild(el("div", "cardScalable"));
+    scalable.appendChild(el("div", "cardPadder cardPadder-" + shape));
+    var image = scalable.appendChild(el("a", "cardImageContainer coveredImage cardContent"));
+    image.href = "#/details?id=" + item.Id + "&serverId=" + item.ServerId;
+    var number = wide && item.ParentIndexNumber != null && item.IndexNumber != null ? "S" + item.ParentIndexNumber + " E" + item.IndexNumber + " \u2013 " : "";
+    image.setAttribute("aria-label", wide ? [item.SeriesName, number + item.Name].filter(Boolean).join(", ") : item.Name);
+    var source = picture(item, wide);
+    if (source) card.setAttribute("data-picture", source);
+    else image.appendChild(el("div", "cardText cardDefaultText", item.SeriesName || item.Name));
+
+    var marks = el("div", "cardIndicators");
+    if (data.Played) marks.appendChild(el("div", "playedIndicator indicator")).appendChild(icon("check")).classList.add("indicatorIcon");
+    else if (data.UnplayedItemCount > 0) marks.appendChild(el("div", "countIndicator indicator", data.UnplayedItemCount));
+    if (marks.firstChild) scalable.appendChild(marks);
+    if (data.PlaybackPositionTicks > 0 && data.PlayedPercentage > 0) {
+      var foot = image.appendChild(el("div", "innerCardFooter fullInnerCardFooter innerCardFooterClear"));
+      foot.appendChild(el("div", "itemProgressBar")).appendChild(el("div", "itemProgressBarForeground")).style.width = data.PlayedPercentage + "%";
+    }
+    if (wide) {
+      box.appendChild(el("div", "cardText cardTextCentered cardText-first")).appendChild(el("bdi", "", item.SeriesName || item.Name));
+      box.appendChild(el("div", "cardText cardTextCentered cardText-secondary")).appendChild(el("bdi", "", number + item.Name));
+    }
+
+    // Right button of the mouse, or a long press: the menu Jellyfin gives to this title
+    var menu = scalable.appendChild(el("button", "abyss-card-menu"));
+    menu.type = "button";
+    menu.hidden = true;
+    menu.setAttribute("data-action", "menu");
+    menu.addEventListener("click", function () { window.abyssMenu(item, scalable.getBoundingClientRect()); });
+    card.addEventListener("contextmenu", function (event) {
+      if (window.abyssMenu(item, scalable.getBoundingClientRect())) event.preventDefault();
+    });
+    return card;
+  }
+
+  function drawRow(where, title, view, items, shape, className) {
+    var section = el("div", "verticalSection abyss-library-row" + (className ? " " + className : ""));
+    var head = section.appendChild(el("div", "sectionTitleContainer sectionTitleContainer-cards padded-left"));
+    var name = el("h2", "sectionTitle sectionTitle-cards", title);
+    if (view) {
+      var all = head.appendChild(link(where, view, "abyss-library-more"));
+      all.appendChild(name);
+      var more = all.appendChild(el("span", "", text("all")));
+      more.appendChild(icon("chevron_right"));
+    } else head.appendChild(name);
+
+    var line = el("div", "abyss-line padded-left padded-right");
+    items.forEach(function (item) { line.appendChild(drawCard(item, shape)); });
+    var arrows = head.appendChild(el("div", "abyss-line-arrows"));
+    var buttons = [["previous", "chevron_left", -1], ["next", "chevron_right", 1]].map(function (side) {
+      var button = arrows.appendChild(el("button", "paper-icon-button-light"));
+      button.type = "button";
+      button.title = text(side[0]);
+      button.appendChild(icon(side[1]));
+      button.addEventListener("click", function () { line.scrollBy({ left: side[2] * line.clientWidth * 0.85, behavior: "smooth" }); });
+      return button;
+    });
+    function ends() {
+      var room = line.scrollWidth - line.clientWidth;
+      arrows.hidden = room < 8;
+      buttons[0].disabled = line.scrollLeft < 8;
+      buttons[1].disabled = line.scrollLeft > room - 8;
+    }
+    line.addEventListener("scroll", ends, { passive: true });
+    if (typeof ResizeObserver === "function") new ResizeObserver(ends).observe(line);
+    section.appendChild(line);
+    if (watcher) watcher.observe(section);
+    else section.querySelectorAll(".card[data-picture]").forEach(show);
+    return section;
+  }
+
+  // Every title of a genre, a hundred at a time
+  function drawGrid(where, query) {
+    var grid = el("div", "abyss-library-grid padded-left padded-right");
+    var foot = el("div", "abyss-library-foot"), at = 0, asking = false;
+    function add() {
+      if (asking) return Promise.resolve();
+      asking = true;
+      return ask(where, Object.assign({ StartIndex: at, Limit: PAGE }, query)).then(function (found) {
+        asking = false;
+        at += found.Items.length;
+        found.Items.forEach(function (item) {
+          var card = grid.insertBefore(drawCard(item, "portrait"), foot);
+          if (watcher) watcher.observe(card); else show(card);
+        });
+        if (!found.Items.length || at >= found.TotalRecordCount) foot.remove();
+        else if (watcher) watcher.observe(foot);
+        return found.TotalRecordCount;
+      });
+    }
+    grid.appendChild(foot);
+    foot.abyssSeen = function () { add().catch(function () { asking = false; }); };
+    return add().then(function (total) { return { grid: grid, total: total }; });
+  }
+
+  function drawBar(where, title, data, total) {
+    var bar = el("div", "abyss-library-bar padded-left padded-right");
+    var name = bar.appendChild(el("h1", "abyss-library-name"));
+    if (where.view) {
+      name.appendChild(link(where, "", "abyss-library-from", data.name));
+      name.appendChild(el("span", "", title));
+      name.appendChild(el("small", "", total));
+    } else name.textContent = title;
+
+    var groups = grouped(data.genres, language());
+    var keys = Object.keys(groups).sort(function (a, b) { return groups[a].title.localeCompare(groups[b].title, language()); });
+    if (keys.length > 1) {
+      var place = bar.appendChild(el("div", "abyss-library-genres"));
+      var button = place.appendChild(el("button", "abyss-library-chip", text("genres")));
+      button.type = "button";
+      button.appendChild(icon("expand_more"));
+      button.setAttribute("aria-expanded", "false");
+      var list = place.appendChild(el("nav", "abyss-library-list"));
+      list.setAttribute("aria-label", text("genres"));
+      list.hidden = true;
+      keys.forEach(function (key) {
+        var entry = list.appendChild(link(where, "genre-" + key, "", groups[key].title));
+        if (where.view === "genre-" + key) entry.setAttribute("aria-current", "page");
+      });
+      button.addEventListener("click", function () { open(list.hidden); });
+      place.abyssOpen = open;
+    }
+    function open(state) {
+      list.hidden = !state;
+      button.setAttribute("aria-expanded", String(state));
+    }
+    bar.appendChild(link(where, "all", "abyss-library-chip", text("all" + where.type) + " (" + new Intl.NumberFormat(language()).format(data.total) + ")"));
+    return bar;
+  }
+
+  function closeGenres(event) {
+    if (event.type === "keydown" && event.key !== "Escape") return;
+    document.querySelectorAll(".abyss-library-genres").forEach(function (place) {
+      if (place.abyssOpen && (event.type !== "pointerdown" || !place.contains(event.target))) place.abyssOpen(false);
+    });
+  }
+  document.addEventListener("pointerdown", closeGenres);
+  document.addEventListener("keydown", closeGenres);
+  window.addEventListener("blur", closeGenres); // a click in the banner, which is a page of its own
+
+  function fill(host, where) {
+    return Promise.all([library(where), nextUp(where)]).then(function (found) {
+      var data = found[0], groups = grouped(data.genres, language());
+      if (!data.total) return false;
+      if (where.view) {
+        var genre = groups[where.view.replace(/^genre-/, "")];
+        var title = where.view === "new" ? text("new" + where.type) : where.view === "top" ? topTitle(where) : genre && genre.title;
+        if (!title) return false;
+        return drawGrid(where, where.view === "new" ? ORDER[where.type] : where.view === "top" ? BEST
+          : { Genres: genre.names.join("|"), SortBy: "SortName", SortOrder: "Ascending" }).then(function (drawn) {
+          host.classList.add("abyss-library-plain");
+          host.appendChild(drawBar(where, title, data, drawn.total));
+          host.appendChild(drawn.grid);
+          return true;
+        });
+      }
+
+      var page = arrange(where.type, data.latest, data.best, new Date().toDateString());
+      host.appendChild(drawBar(where, data.name, data));
+      var rows = el("div", "sections homeSectionsContainer");
+      if (found[1].length) rows.appendChild(drawRow(where, text("nextup"), null, found[1], "overflowBackdrop", "ContinueWatchingNextUp"));
+      page.rows.forEach(function (row) {
+        var title = row.key === "new" ? text("new" + where.type) : row.key === "top" ? topTitle(where) : groups[row.key.slice(6)];
+        // The server gave the genre with a title but not in its list: rare, and no page to open
+        rows.appendChild(drawRow(where, title && title.title || title || row.key.slice(6), title && row.key, row.items, "overflowPortrait"));
+      });
+      if (page.small) rows.appendChild(drawRow(where, text("all" + where.type), "all", data.latest, "overflowPortrait"));
+      host.appendChild(rows);
+      if (page.banner.length) host.setAttribute("data-featured", page.banner.map(function (item) { return item.Id; }).join(",")); // the banner comes from installSpotlight
+      else host.classList.add("abyss-library-plain");
+      return true;
+    });
+  }
+
+  function topTitle(where) { return where.type === "Series" && TEXT[language()].topSeries || text("top"); }
+
+  // ---- Which page is there ----
+
+  var places = {}; // how far down each page was, to come back to the same row
+  var shown = null; // { key, host, place }
+
+  function placeKey() { return (history.state && history.state.key) || location.hash; }
+
+  function comeBack(host, place) {
+    var top = places[place];
+    if (!top) return;
+    var stop = false, events = ["wheel", "touchstart", "keydown", "pointerdown"];
+    function moved() { stop = true; }
+    events.forEach(function (type) { window.addEventListener(type, moved, { passive: true, once: true }); });
+    // Jellyfin goes back to the top once the page is there
+    [0, 60, 160, 320].forEach(function (delay) {
+      setTimeout(function () { if (!stop && host.isConnected && shown && shown.host === host) window.scrollTo(0, top); }, delay);
+    });
+    setTimeout(function () { events.forEach(function (type) { window.removeEventListener(type, moved); }); }, 400);
+  }
+
+  function leave() {
+    if (shown) shown.host.remove();
+    shown = null;
+    document.documentElement.classList.remove("abyss-library-on");
+  }
+
+  function sync() {
+    if (/^#\/video/.test(location.hash)) kept = {}; // something is played: what is seen changes
+    var where = read(location.hash), root = document.documentElement;
+    // The next page is on its way: the showcase stays until it is there, not Jellyfin's grid
+    if (shown && shown.host.isConnected && !(where && where.page === shown.host.parentNode.id)) return;
+    var page = where && document.querySelector("#" + where.page + ":not(.hide)");
+    if (!page || where.view === "all" || !window.ApiClient || root.classList.contains("layout-tv") ||
+      !page.querySelector(":scope > .MuiBox-root") || getComputedStyle(root).getPropertyValue(MARKER).trim() !== "1") {
+      if (shown || root.classList.contains("abyss-library-on")) leave();
+      return;
+    }
+    var key = [where.library, where.view, language()].join("|");
+    if (shown && shown.key === key && shown.host.parentNode === page) return;
+    if (failed === location.hash) return;
+    var samePage = shown && shown.host.parentNode === page;
+    leave();
+    var host = el("div", "abyss-library"), place = placeKey();
+    page.insertBefore(host, page.firstChild);
+    // From the foot of a genre to another view: Jellyfin sees the same page and does not go up
+    if (samePage && !places[place]) window.scrollTo(0, 0);
+    root.classList.add("abyss-library-on");
+    var current = shown = { key: key, host: host, place: null };
+    fill(host, where).then(function (done) {
+      if (shown !== current) return;
+      if (!done) { failed = location.hash; leave(); return; }
+      host.classList.add("abyss-library-ready");
+      comeBack(host, place);
+      current.place = place;
+    }).catch(function (error) {
+      console.warn("[deeper-abyss] library page left as it is", error);
+      if (shown === current) { failed = location.hash; leave(); }
+    });
+  }
+
+  var failed = null; // an address the showcase could not draw: Jellyfin's page stays there
+  window.addEventListener("hashchange", function () { failed = null; safe(); });
+  window.addEventListener("scroll", function () {
+    if (shown && shown.place && shown.place === placeKey() && shown.host.isConnected) places[shown.place] = window.scrollY;
+  }, { passive: true });
+
+  function safe() {
+    try { sync(); } catch (error) { console.warn("[deeper-abyss] library page", error); }
+  }
+
+  var waiting = false;
+  new MutationObserver(function () {
+    if (waiting) return;
+    waiting = true;
+    // Before the next picture: Jellyfin's page must not be seen first
+    requestAnimationFrame(function () { waiting = false; safe(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
 // Home rows. The rows of the home page come from the Home Screen Sections plugin, which asks
 // the server for a list of rows, then for the titles of each one. Its answers are adjusted
 // here on their way to the page, so the plugin still draws ordinary Jellyfin cards:
@@ -2156,13 +2711,16 @@
   // ---- Play ----
 
   // Jellyfin plays what is pressed in a list of cards: a card nobody sees is pressed there.
-  window.abyssPlay = function (item) {
-    var list = Array.prototype.find.call(document.querySelectorAll(HOME + " .itemsContainer"), function (container) {
+  // On a library page this list is the one of Jellyfin's own page, under the showcase.
+  // box: where the title is on the screen, for its menu to open there
+  function press(item, action, box) {
+    var list = Array.prototype.find.call(document.querySelectorAll(HOME + " .itemsContainer, .abyss-library ~ * .itemsContainer"), function (container) {
       return container.querySelector(".card");
     });
     if (!list || !item || !item.Id) return false;
     var card = document.createElement("div");
-    card.hidden = true;
+    if (box) card.style.cssText = "position:fixed;visibility:hidden;left:" + box.left + "px;top:" + box.top + "px;width:" + box.width + "px;height:" + box.height + "px";
+    else card.hidden = true;
     card.setAttribute("data-id", item.Id);
     card.setAttribute("data-serverid", item.ServerId || window.ApiClient.serverId());
     card.setAttribute("data-type", item.Type);
@@ -2171,13 +2729,19 @@
     card.setAttribute("data-positionticks", String((item.UserData || {}).PlaybackPositionTicks || 0));
     var button = document.createElement("button");
     button.className = "itemAction";
-    button.setAttribute("data-action", "resume");
+    if (box) button.style.cssText = "width:100%;height:100%";
+    button.setAttribute("data-action", action);
     card.appendChild(button);
     list.appendChild(card);
     button.click();
-    card.remove();
+    // Jellyfin loads its menu first, then asks where the title is
+    if (box) setTimeout(function () { card.remove(); }, 4000);
+    else card.remove();
     return true;
-  };
+  }
+
+  window.abyssPlay = function (item) { return press(item, "resume"); };
+  window.abyssMenu = function (item, box) { return press(item, "menu", box); };
 
   // ---- Titles already started ----
 
@@ -2240,7 +2804,7 @@
 
   function cardAt(target) {
     if (!document.documentElement.classList.contains("layout-desktop") || !target.closest) return null;
-    var card = target.closest(HOME + " .card[data-id]");
+    var card = target.closest(HOME + " .card[data-id], .abyss-library .card[data-id]");
     if (!card || card.closest(".HiddenGems") || card.querySelector(".itemSelectionPanel")) return null;
     if (!/^(Movie|Series|Season|Episode)$/.test(card.getAttribute("data-type"))) return null;
     return /\bupcoming|\bdiscover/i.test(card.className) ? null : card;

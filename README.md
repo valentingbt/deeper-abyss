@@ -22,6 +22,8 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 <img src="docs/screenshots/hover.webp" alt="A larger card open over a poster, with Play, Favorite, Watched and More info" width="100%">
 
+**Libraries.** A film or series library opens like the home page: a banner with titles you have not seen, then rows with the latest, the best rated and each genre. Series start with the episodes to watch next. Genres are shown in your language, and the same genre in two languages makes one row. "All movies" opens Jellyfin's own page, with its sorting and filters. On TVs and in the classic layout, libraries keep Jellyfin's page.
+
 **Film and series pages.** The backdrop fills the page, with the title, summary and Play button on top. Quality badges (4K, HDR, 5.1), round cast portraits, an About block and similar titles come below. The previous film's image no longer flashes when you open a page.
 
 <img src="docs/screenshots/movie.webp" alt="Film page with a full-width backdrop" width="100%">
@@ -98,6 +100,7 @@ For anything else, add your changes in **Dashboard > Branding > Custom CSS**, af
     --abyss-accent-channel: 100 160 255;    /* the same colour, with spaces */
     --abyss-radius: 24px;                   /* rounded corners */
     --abyss-indicator: 55, 55, 55;          /* background of the small counters */
+    --abyss-library: 0;                     /* libraries keep Jellyfin's own page */
 }
 ```
 

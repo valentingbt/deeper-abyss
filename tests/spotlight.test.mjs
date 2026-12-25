@@ -32,7 +32,7 @@ test('spotlight lifecycle pauses hidden work', () => {
   assert.match(loader, /if \(!iframe \|\| !iframe\.isConnected\) \{\s*clearSpotlightLifecycle\(\)/);
   assert.match(loader, /var ancestor = indexPage\.parentElement/);
   assert.match(loader, /function clearSpotlightLifecycle\(\)/);
-  assert.match(loader, /if \(!indexPage\) \{\s*clearSpotlightLifecycle\(\)/);
+  assert.match(loader, /if \(!place\) \{\s*clearSpotlightLifecycle\(\)/);
 });
 
 test('spotlight does not override Jellyfin theme storage', () => {

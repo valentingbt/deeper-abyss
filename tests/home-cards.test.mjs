@@ -68,7 +68,7 @@ test('the larger card only opens on titles of the library, and not on the large 
 });
 
 test('titles stay under the pictures that do not show them', () => {
-  const [rule] = css.match(/\.homeSectionsContainer \.card:is\(\.overflowPortraitCard[^{]+\{\s*display: none;/);
+  const [rule] = css.match(/:is\(\.homeSectionsContainer, \.abyss-library-grid\) \.card:is\(\.overflowPortraitCard[^{]+\{\s*display: none;/);
   assert.match(rule, /\[data-type="Movie"\], \[data-type="Series"\]/);
   assert.match(rule, /:not\(\.upcomingShowCard, \.upcomingMovieCard/);
   assert.match(rule, /:not\(:has\(\.cardImageContainer \.cardText\)\)/); // no poster: Jellyfin writes the title there
