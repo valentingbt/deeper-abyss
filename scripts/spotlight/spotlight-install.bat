@@ -82,7 +82,7 @@ if not exist "!ABYSS_INDEX!" (
     echo  [X] Jellyfin index not found: !ABYSS_INDEX!
     exit /b 1
 )
-powershell -NoProfile -Command "$p=$env:ABYSS_INDEX; $h=[IO.File]::ReadAllText($p); $h=[regex]::Replace($h,'<script[^>]*\bdata-abyss-spotlight\b[^>]*></script>','',[Text.RegularExpressions.RegexOptions]::IgnoreCase); if ($h -notmatch '(?i)</body>') { throw 'index.html has no closing body tag' }; $t='<script src='+[char]34+'ui/spotlight-loader.js?v=1.3.0'+[char]34+' data-abyss-spotlight></script>'; $r=[regex]::new('</body>',[Text.RegularExpressions.RegexOptions]::IgnoreCase); $h=$r.Replace($h,$t+'</body>',1); $tmp=Join-Path (Split-Path $p) ('.abyss-index-'+[guid]::NewGuid().ToString('N')); try { [IO.File]::WriteAllText($tmp,$h,(New-Object Text.UTF8Encoding($false))); [IO.File]::Replace($tmp,$p,$null) } finally { if (Test-Path $tmp) { Remove-Item $tmp -Force } }"
+powershell -NoProfile -Command "$p=$env:ABYSS_INDEX; $h=[IO.File]::ReadAllText($p); $h=[regex]::Replace($h,'<script[^>]*\bdata-abyss-spotlight\b[^>]*></script>','',[Text.RegularExpressions.RegexOptions]::IgnoreCase); if ($h -notmatch '(?i)</body>') { throw 'index.html has no closing body tag' }; $t='<script src='+[char]34+'ui/spotlight-loader.js?v=1.3.1'+[char]34+' data-abyss-spotlight></script>'; $r=[regex]::new('</body>',[Text.RegularExpressions.RegexOptions]::IgnoreCase); $h=$r.Replace($h,$t+'</body>',1); $tmp=Join-Path (Split-Path $p) ('.abyss-index-'+[guid]::NewGuid().ToString('N')); try { [IO.File]::WriteAllText($tmp,$h,(New-Object Text.UTF8Encoding($false))); [IO.File]::Replace($tmp,$p,$null) } finally { if (Test-Path $tmp) { Remove-Item $tmp -Force } }"
 if errorlevel 1 (
     echo  [X] Failed to install Spotlight loader.
     exit /b 1

@@ -3304,6 +3304,12 @@ body:has(#videoOsdPage) .skinHeader .MuiTypography-root.MuiTypography-body1 {
         font-weight: 500;
     }
 
+    /* The title is smaller here: this keeps it above the edge of the posters */
+    #favoritesTab .sectionTitle,
+    .homeSectionsContainer .sectionTitle {
+        margin-left: .5em !important;
+    }
+
     .headerLeft,
     .headerRight {
         padding: 0 12px;

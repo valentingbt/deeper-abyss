@@ -7,6 +7,7 @@
 :root {
 	/* --ease: ease-out; */
 	--ease: cubic-bezier(0.16, 1, 0.3, 1);
+	--side: calc(3.3vw + 15px); /* where the rows of the home page start */
 }
 
 body {
@@ -65,7 +66,7 @@ body {
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
-	padding: 25vh 4.3vw 6.5vh;
+	padding: 25vh var(--side) 6.5vh;
 	opacity: 0;
 	transform: translateY(0);
 	transition: opacity 0.7s var(--ease), transform 0.5s var(--ease);
@@ -697,7 +698,6 @@ body {
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
 	.wide-mode {
 		--foot: calc(12vw + 85px);
-		--side: calc(3.3vw + 15px); /* where the rows start */
 	}
 
 	.wide-mode #backdrop {
