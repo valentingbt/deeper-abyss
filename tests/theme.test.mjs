@@ -132,3 +132,11 @@ test('phone film pages: the quality badges stay clear of the age rating above th
   const [, block] = theme.match(/@media \(max-width: 760px\) and \(orientation: portrait\) \{\s*:is\(\.layout-mobile, \.layout-desktop\) #itemDetailPage[^{]* \.abyss-quality \{([^}]*)\}/);
   assert.match(block, /margin-top: 0\.\d+em/);
 });
+
+test('Safari can read the rank of the Top 10 cards', () => {
+  // Jellyfin puts "contain: style" on these three, and Safari shows 0 for a counter read inside it
+  for (const [selector, value] of [['> .card', 'layout'], ['.cardBox', 'none'], ['.cardScalable', 'layout']]) {
+    const rule = theme.split(`\n.abyss-top-ten ${selector} {`)[1]?.split('}')[0] || '';
+    assert.match(rule, new RegExp(`\\bcontain: ${value};`), selector);
+  }
+});

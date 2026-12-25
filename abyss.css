@@ -1233,9 +1233,18 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
     position: relative;
     width: var(--abyss-poster) !important;
     margin-left: calc(var(--abyss-poster) * 0.6);
-    contain: layout style; /* no clipping: the number stands outside the card */
+    contain: layout; /* no clipping: the number stands outside the card */
     content-visibility: visible;
     counter-increment: abyss-rank;
+}
+
+/* Jellyfin puts style containment on the card and on these two. Safari then shows 0 for every number. */
+.abyss-top-ten .cardBox {
+    contain: none;
+}
+
+.abyss-top-ten .cardScalable {
+    contain: layout;
 }
 
 .abyss-top-ten > .card:first-child {
