@@ -33,3 +33,8 @@
 .actionSheetMenuItem {
     transition-duration: 0.15s !important;
 }
+
+.abyss-more {
+    animation: none;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}

@@ -152,6 +152,14 @@
       "." + FRAME_CLASS + ":focus { outline: none; }" +
       "@media (min-width:1400px) { ." + FRAME_CLASS + " { height:72vh;max-height:760px; } }" +
       "@media (min-width:1920px) { ." + FRAME_CLASS + " { height:68vh;max-height:860px; } }" +
+      // Computers: as high as the window, with the first row over its foot (--foot in spotlight.css)
+      "@media (min-width:900px) and (hover:hover) and (pointer:fine) {" +
+      " .layout-desktop ." + FRAME_CLASS + " { height:100vh;min-height:560px;max-height:1100px; }" +
+      " .layout-desktop ." + FRAME_CLASS + ":not([style*='none']) + .sections { position:relative;z-index:1;margin-top:calc(-12vw - 85px); } }" +
+      "@media (min-width:1600px) and (hover:hover) and (pointer:fine) {" +
+      " .layout-desktop ." + FRAME_CLASS + ":not([style*='none']) + .sections { margin-top:calc(-9.8vw - 85px); } }" +
+      "@media (min-width:900px) and (hover:hover) and (pointer:fine) and (max-height:700px) {" +
+      " .layout-desktop ." + FRAME_CLASS + ":not([style*='none']) + .sections { margin-top:-110px; } }" +
       "@media (max-width:1024px) and (orientation:portrait) and (hover:none) and (pointer:coarse) { ." + FRAME_CLASS + " { height:90vh;height:90svh;min-height:320px;max-height:720px; } }" +
       "@media (max-width:1024px) and (orientation:landscape) and (hover:none) and (pointer:coarse) { ." + FRAME_CLASS + " { height:100vh;height:100svh;min-height:280px;max-height:420px; } }" +
       "@media (max-width:600px) and (orientation:portrait) and (hover:none) and (pointer:coarse) { ." + FRAME_CLASS + " { height:90vh;height:90svh;min-height:260px;max-height:720px; } }" +
@@ -2084,4 +2092,329 @@
       });
     });
   };
+})();
+
+// Home cards. What is added to the cards of the home page once they are there, whether Jellyfin
+// or the Home Screen Sections plugin drew them:
+//   - a title already started has its logo and the time left on its wide picture
+//   - on computers, a larger card opens over the one the mouse stops on, with the facts and
+//     the buttons of the title. abyss.css draws it
+//   - abyssPlay(item) plays any title, even one the page does not show: the banner uses it
+(function () {
+  "use strict";
+
+  var HOME = ".homeSectionsContainer";
+  var STAY = 400, MOVED = 10, FRESH = 30000;
+  var TEXT = {
+    en: { play: "Play", resume: "Resume", favorite: "Add to favorites", unfavorite: "Remove from favorites", watched: "Mark as watched", unwatched: "Mark as unwatched", info: "More info", left: "{0} left" },
+    fr: { play: "Lecture", resume: "Reprendre", favorite: "Ajouter aux favoris", unfavorite: "Retirer des favoris", watched: "Marquer comme vu", unwatched: "Marquer comme non vu", info: "Plus d\u2019infos", left: "Encore {0}" },
+    es: { play: "Reproducir", resume: "Reanudar", favorite: "Añadir a favoritos", unfavorite: "Quitar de favoritos", watched: "Marcar como visto", unwatched: "Marcar como no visto", info: "Más información", left: "Quedan {0}" },
+    de: { play: "Abspielen", resume: "Fortsetzen", favorite: "Zu Favoriten hinzufügen", unfavorite: "Aus Favoriten entfernen", watched: "Als gesehen markieren", unwatched: "Als ungesehen markieren", info: "Mehr Infos", left: "Noch {0}" }
+  };
+
+  function language() { return document.documentElement.lang || navigator.language || "en"; }
+  function text(key) { return (TEXT[language().toLowerCase().split("-")[0]] || TEXT.en)[key]; }
+
+  // "8 min", "1 h 12 min"
+  function duration(ticks, lang) {
+    var minutes = Math.max(1, Math.round(ticks / 600000000));
+    function unit(value, name) { return new Intl.NumberFormat(lang, { style: "unit", unit: name, unitDisplay: "short" }).format(value); }
+    var hours = Math.floor(minutes / 60), rest = minutes % 60;
+    return [hours && unit(hours, "hour"), (rest || !hours) && unit(rest, "minute")].filter(Boolean).join(" ");
+  }
+
+  // ---- What the server knows about the titles ----
+
+  var known = {}; // id -> { at, item: promise }
+
+  function details(ids, maxAge) {
+    var api = window.ApiClient, now = Date.now();
+    var asked = ids.filter(function (id) { return !known[id] || now - known[id].at > maxAge; });
+    if (asked.length) {
+      var answer = api.getItems(api.getCurrentUserId(), {
+        Ids: asked.join(","), Fields: "Genres", EnableImageTypes: "Primary,Backdrop,Thumb,Logo", ImageTypeLimit: 1
+      }).then(function (result) {
+        var found = {};
+        result.Items.forEach(function (item) { found[item.Id] = item; });
+        return found;
+      });
+      asked.forEach(function (id) {
+        known[id] = { at: now, item: answer.then(function (found) { return found[id]; }) };
+        known[id].item.catch(function () { delete known[id]; });
+      });
+    }
+    return Promise.all(ids.map(function (id) { return known[id].item; }));
+  }
+
+  function logoUrl(item, width) {
+    var tag = item.ImageTags && item.ImageTags.Logo;
+    var id = tag ? item.Id : item.ParentLogoItemId;
+    tag = tag || item.ParentLogoImageTag;
+    return id && tag ? window.ApiClient.getScaledImageUrl(id, { type: "Logo", tag: tag, maxWidth: width }) : null;
+  }
+
+  // ---- Play ----
+
+  // Jellyfin plays what is pressed in a list of cards: a card nobody sees is pressed there.
+  window.abyssPlay = function (item) {
+    var list = Array.prototype.find.call(document.querySelectorAll(HOME + " .itemsContainer"), function (container) {
+      return container.querySelector(".card");
+    });
+    if (!list || !item || !item.Id) return false;
+    var card = document.createElement("div");
+    card.hidden = true;
+    card.setAttribute("data-id", item.Id);
+    card.setAttribute("data-serverid", item.ServerId || window.ApiClient.serverId());
+    card.setAttribute("data-type", item.Type);
+    card.setAttribute("data-mediatype", item.MediaType || "");
+    card.setAttribute("data-isfolder", String(!!item.IsFolder));
+    card.setAttribute("data-positionticks", String((item.UserData || {}).PlaybackPositionTicks || 0));
+    var button = document.createElement("button");
+    button.className = "itemAction";
+    button.setAttribute("data-action", "resume");
+    card.appendChild(button);
+    list.appendChild(card);
+    button.click();
+    card.remove();
+    return true;
+  };
+
+  // ---- Titles already started ----
+
+  // The title is on the thumbnails and on the posters already
+  function needsLogo(type, picture) {
+    return /\/Images\/Backdrop\b/.test(picture) || type === "Episode" && /\/Images\/Primary\b/.test(picture);
+  }
+
+  function started() {
+    var cards = [];
+    document.querySelectorAll(HOME + " .verticalSection:not(.HiddenGems) .itemProgressBar").forEach(function (bar) {
+      var card = bar.closest(".overflowBackdropCard[data-id], .backdropCard[data-id]");
+      if (card && !card.querySelector(".abyss-time-left") && cards.indexOf(card) < 0) cards.push(card);
+    });
+    if (!cards.length || !window.ApiClient) return;
+    details(cards.map(function (card) { return card.getAttribute("data-id"); }), Infinity).then(function (items) {
+      cards.forEach(function (card, index) {
+        var item = items[index], picture = card.querySelector(".cardImageContainer");
+        if (!item || !picture || card.querySelector(".abyss-time-left")) return;
+        var left = document.createElement("span");
+        left.className = "abyss-time-left";
+        left.style.display = "none"; // abyss.css shows it
+        var ticks = (item.RunTimeTicks || 0) - (parseInt(card.getAttribute("data-positionticks"), 10) || 0);
+        if (item.RunTimeTicks && ticks > 0) {
+          left.textContent = duration(ticks, language());
+          left.title = text("left").replace("{0}", left.textContent);
+        }
+        picture.appendChild(left);
+        var logo = needsLogo(item.Type, picture.getAttribute("data-src") || picture.style.backgroundImage) && logoUrl(item, 420);
+        if (!logo) return;
+        var image = document.createElement("img");
+        image.className = "abyss-card-logo";
+        image.alt = "";
+        image.style.display = "none"; // abyss.css shows it
+        image.src = logo;
+        picture.appendChild(image);
+      });
+    }).catch(function () { /* the cards stay as Jellyfin draws them */ });
+  }
+
+  var waiting = false;
+  new MutationObserver(function () {
+    if (waiting) return;
+    waiting = true;
+    setTimeout(function () { waiting = false; started(); }, 100);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // ---- The larger card ----
+
+  var over = null, from = null, timer = 0, open = null;
+
+  // card: where the poster is. The larger card is centred on it and stays in the window.
+  function place(card, size, view) {
+    function within(at, length, room) { return Math.max(16, Math.min(at, room - length - 16)); }
+    return {
+      left: within(card.left + card.width / 2 - size.width / 2, size.width, view.width),
+      top: within(card.top + card.height / 2 - size.height / 2, size.height, view.height)
+    };
+  }
+
+  function cardAt(target) {
+    if (!document.documentElement.classList.contains("layout-desktop") || !target.closest) return null;
+    var card = target.closest(HOME + " .card[data-id]");
+    if (!card || card.closest(".HiddenGems") || card.querySelector(".itemSelectionPanel")) return null;
+    if (!/^(Movie|Series|Season|Episode)$/.test(card.getAttribute("data-type"))) return null;
+    return /\bupcoming|\bdiscover/i.test(card.className) ? null : card;
+  }
+
+  function forget() {
+    clearTimeout(timer);
+    over = null;
+  }
+
+  function close() {
+    forget();
+    if (open) open.box.remove();
+    open = null;
+  }
+
+  function make(tag, className, content) {
+    var element = document.createElement(tag);
+    if (className) element.className = className;
+    if (content != null) element.textContent = content;
+    return element;
+  }
+
+  function iconButton(icon, className, press) {
+    var button = make("button", "abyss-more-button " + className);
+    button.type = "button";
+    button.tabIndex = -1;
+    button.appendChild(make("span", "material-icons " + icon));
+    button.addEventListener("click", press);
+    return button;
+  }
+
+  function label(button, value) {
+    button.title = value;
+    button.setAttribute("aria-label", value);
+  }
+
+  // A button that is on or off, shown at once and put back if the server refuses
+  function toggle(icon, state, on, off, send) {
+    function show() {
+      button.setAttribute("aria-pressed", String(state));
+      label(button, text(state ? off : on));
+    }
+    var button = iconButton(icon, "", function () {
+      state = !state;
+      show();
+      Promise.resolve(send(state)).catch(function () { state = !state; show(); });
+    });
+    show();
+    return button;
+  }
+
+  function years(item) {
+    var end = item.Type === "Series" && item.EndDate && new Date(item.EndDate).getFullYear();
+    return item.ProductionYear && end && end !== item.ProductionYear ? item.ProductionYear + " \u2013 " + end : item.ProductionYear;
+  }
+
+  function draw(item, width) {
+    var api = window.ApiClient, user = api.getCurrentUserId(), data = item.UserData || {};
+    var box = make("div", "abyss-more");
+    box.style.width = width + "px";
+
+    var picture = make("a", "abyss-more-picture");
+    picture.href = "#/details?id=" + item.Id + "&serverId=" + item.ServerId;
+    picture.tabIndex = -1;
+    label(picture, item.Name);
+    picture.removeAttribute("title");
+    var own = (item.BackdropImageTags || [])[0], images = item.ImageTags || {};
+    var source = item.Type === "Episode" && images.Primary ? [item.Id, "Primary", images.Primary]
+      : own ? [item.Id, "Backdrop", own]
+      : (item.ParentBackdropImageTags || [])[0] ? [item.ParentBackdropItemId, "Backdrop", item.ParentBackdropImageTags[0]]
+      : images.Thumb ? [item.Id, "Thumb", images.Thumb]
+      : images.Primary ? [item.Id, "Primary", images.Primary] : null;
+    if (source) {
+      var size = Math.ceil(width * Math.min(window.devicePixelRatio || 1, 2));
+      picture.style.backgroundImage = 'url("' + api.getScaledImageUrl(source[0], { type: source[1], tag: source[2], fillWidth: size, fillHeight: Math.ceil(size * 9 / 16) }) + '")';
+    }
+    var logo = source && source[1] !== "Thumb" && logoUrl(item, 420);
+    if (logo) {
+      var image = make("img", "abyss-card-logo");
+      image.alt = "";
+      image.src = logo;
+      picture.appendChild(image);
+    } else if (!source || source[1] !== "Thumb") {
+      picture.appendChild(make("span", "abyss-more-title", item.SeriesName || item.Name));
+    }
+    if (data.PlayedPercentage > 0 && data.PlaybackPositionTicks > 0) {
+      var bar = make("span", "abyss-more-progress");
+      bar.appendChild(make("i"));
+      bar.firstChild.style.width = data.PlayedPercentage + "%";
+      picture.appendChild(bar);
+    }
+    box.appendChild(picture);
+
+    var body = box.appendChild(make("div", "abyss-more-body"));
+    var buttons = body.appendChild(make("div", "abyss-more-buttons"));
+    var play = iconButton("play_arrow", "abyss-more-play", function () { close(); window.abyssPlay(item); });
+    label(play, text(data.PlaybackPositionTicks > 0 ? "resume" : "play"));
+    buttons.appendChild(play);
+    buttons.appendChild(toggle("favorite", !!data.IsFavorite, "favorite", "unfavorite", function (on) {
+      delete known[item.Id];
+      return api.updateFavoriteStatus(user, item.Id, on);
+    }));
+    buttons.appendChild(toggle("check", !!data.Played, "watched", "unwatched", function (on) {
+      delete known[item.Id];
+      return on ? api.markPlayed(user, item.Id, new Date()) : api.markUnplayed(user, item.Id);
+    }));
+    var info = iconButton("expand_more", "abyss-more-info", function () { close(); location.hash = picture.getAttribute("href"); });
+    label(info, text("info"));
+    buttons.appendChild(info);
+
+    if (item.Type === "Episode") {
+      var number = item.ParentIndexNumber != null && item.IndexNumber != null ? "S" + item.ParentIndexNumber + " E" + item.IndexNumber + " \u2013 " : "";
+      body.appendChild(make("div", "abyss-more-episode", number + item.Name));
+    } else if (item.Type === "Season") {
+      body.appendChild(make("div", "abyss-more-episode", item.Name));
+    }
+    var facts = make("div", "abyss-more-facts");
+    if (years(item)) facts.appendChild(make("span", "", years(item)));
+    if (item.RunTimeTicks && !item.IsFolder) facts.appendChild(make("span", "", duration(item.RunTimeTicks, language())));
+    if (item.OfficialRating) facts.appendChild(make("span", "abyss-more-age", item.OfficialRating));
+    if (item.CommunityRating > 0) facts.appendChild(make("span", "abyss-more-rating", Number(item.CommunityRating).toFixed(1)));
+    if (facts.firstChild) body.appendChild(facts);
+    if ((item.Genres || []).length) body.appendChild(make("div", "abyss-more-genres", item.Genres.slice(0, 3).join(", ")));
+    return box;
+  }
+
+  function show(card) {
+    details([card.getAttribute("data-id")], FRESH).then(function (items) {
+      if (over !== card || open || !card.isConnected || !items[0]) return;
+      var picture = (card.querySelector(".cardScalable") || card).getBoundingClientRect();
+      var box = draw(items[0], Math.round(Math.max(340, picture.width * 1.25)));
+      document.body.appendChild(box);
+      var at = place(picture, { width: box.offsetWidth, height: box.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight });
+      box.style.left = at.left + "px";
+      box.style.top = at.top + "px";
+      box.style.transformOrigin = picture.left + picture.width / 2 - at.left + "px " + (picture.top + picture.height / 2 - at.top) + "px";
+      // The banner is a page of its own: no movement is told once the mouse is on it
+      box.addEventListener("pointerleave", close);
+      box.addEventListener("contextmenu", function (event) {
+        var menu = card.querySelector('[data-action="menu"]');
+        if (!menu) return;
+        event.preventDefault();
+        close();
+        menu.click();
+      });
+      open = { box: box, card: card };
+    }).catch(function () { /* the card stays as Jellyfin draws it */ });
+  }
+
+  document.addEventListener("pointermove", function (event) {
+    if (event.pointerType !== "mouse") return;
+    if (open) {
+      if (open.box.contains(event.target) || open.card.contains(event.target)) return;
+      close();
+    }
+    var card = event.buttons ? null : cardAt(event.target);
+    if (!card) { forget(); return; }
+    // Passing over the page opens nothing: the mouse has to stop
+    if (card === over && Math.abs(event.clientX - from.x) + Math.abs(event.clientY - from.y) < MOVED) return;
+    if (card !== over) details([card.getAttribute("data-id")], FRESH).catch(function () { /* asked again by show */ });
+    over = card;
+    from = { x: event.clientX, y: event.clientY };
+    clearTimeout(timer);
+    timer = setTimeout(show, STAY, card);
+  }, { passive: true });
+
+  document.addEventListener("pointerout", function (event) {
+    if (over && !open && !over.contains(event.relatedTarget)) forget();
+  });
+  ["scroll", "wheel", "keydown", "pointerdown"].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      if (!open || type === "scroll" || type === "wheel" || !open.box.contains(event.target)) close();
+    }, { capture: true, passive: true });
+  });
+  ["hashchange", "popstate", "resize", "blur"].forEach(function (type) { window.addEventListener(type, close); });
 })();

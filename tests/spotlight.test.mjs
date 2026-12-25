@@ -108,3 +108,41 @@ test('the update notice: from the plugin only a restart is asked for, and GitHub
   assert.equal((await run('/jellyfin/DeeperAbyss/ui/spotlight.html', {})).text, undefined);
   assert.deepEqual(await run('/web/ui/spotlight.html', { tag_name: 'v1.3.0' }), { asked: ['https://api.github.com/repos/valentingbt/deeper-abyss/releases/latest'], text: 'updateAvailable 1.3.0' });
 });
+
+const chooseFeatured = new Function(`${script.slice(script.indexOf('function chooseFeatured'), script.indexOf('// Kept in the browser by'))}; return chooseFeatured;`)();
+const NOW = Date.parse('2026-12-25T12:00:00Z');
+const title = (name, more = {}) => ({ Id: name, Name: name, Type: 'Movie', ProductionYear: 2020, DateCreated: '2026-12-20T00:00:00Z', BackdropImageTags: ['x'], UserData: {}, ...more });
+const names = items => items.map(item => item.Name);
+
+test('banner: the Top 10 and the latest additions take turns, seven titles at most', () => {
+  const top = 'ABCDEF'.split('').map(name => title(name));
+  const recent = ['A', 'u', 'v', 'w', 'x', 'y'].map(name => title(name));
+  const chosen = chooseFeatured({ top, recent }, NOW);
+  assert.deepEqual(names(chosen), ['A', 'u', 'B', 'v', 'C', 'w', 'D']);
+  assert.deepEqual(chosen.map(item => item._why), ['top', 'new', 'top', 'new', 'top', 'new', 'top']);
+  assert.deepEqual(chosen.filter(item => item._rank).map(item => item._rank), [1, 2, 3, 4]);
+});
+
+test('banner: what is seen or started stays out, and the ranks do not move', () => {
+  const top = [title('A', { UserData: { Played: true } }), title('B', { UserData: { PlaybackPositionTicks: 5 } }), title('C'), title('D'), title('E')];
+  const series = title('S', { Type: 'Series', RecursiveItemCount: 10, UserData: { UnplayedItemCount: 9 } });
+  const started = title('T', { Type: 'Series', RecursiveItemCount: 3, UserData: { UnplayedItemCount: 3 } });
+  const chosen = chooseFeatured({ top, recent: [series, started, title('B', { Id: 'B in 4K', Width: 3840 }), title('n')], resume: [{ Id: 'e', SeriesId: 'T' }] }, NOW);
+  assert.deepEqual(names(chosen.filter(item => item._why)), ['C', 'n', 'D', 'E']);
+  assert.equal(chosen[0]._rank, 3);
+});
+
+test('banner: without a Top 10, the latest additions; "New" lasts thirty days', () => {
+  const recent = [title('new'), title('old', { DateCreated: '2026-11-01T00:00:00Z' }), title('twice', { Id: 'hd', Width: 1920 }), title('twice', { Id: '4k', Width: 3840 }), title('no picture', { BackdropImageTags: [] })];
+  const chosen = chooseFeatured({ top: [title('A')], recent, older: [title('older'), title('new')] }, NOW);
+  assert.deepEqual(chosen.map(item => [item.Name, item._why]), [['new', 'new'], ['old', 'discover'], ['twice', 'new'], ['older', 'discover']]);
+  assert.equal(chosen[2].Id, '4k');
+});
+
+test('banner: when everything has been seen it is not empty, and says nothing', () => {
+  const recent = 'ABCDEFGH'.split('').map(name => title(name, { UserData: { Played: true } }));
+  const chosen = chooseFeatured({ recent }, NOW);
+  assert.equal(chosen.length, 5);
+  assert.ok(chosen.every(item => item._why === null));
+  assert.deepEqual(chooseFeatured({}, NOW), []);
+});

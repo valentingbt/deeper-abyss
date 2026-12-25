@@ -18,6 +18,8 @@ Based on [Abyss](https://github.com/AumGupta/abyss-jellyfin) by Om Gupta.
 
 Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deeper Abyss keeps all of that and reworks the pages you spend time on.
 
+**Home page.** The banner takes turns between the Top 10 (with the optional plugins below), what is new and what you have not seen yet, and says why each title is there. On a computer it fills the window, with the first row over its foot. Stop the mouse on a poster and a larger card opens over it, with Play, Favorite, Watched and More info. Titles you have started show their logo and the time left.
+
 **Film and series pages.** The backdrop fills the page, with the title, summary and Play button on top. Quality badges (4K, HDR, 5.1), round cast portraits, an About block and similar titles come below. The previous film's image no longer flashes when you open a page.
 
 <img src="docs/screenshots/movie.webp" alt="Film page with a full-width backdrop" width="100%">

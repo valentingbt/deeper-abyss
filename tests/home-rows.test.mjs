@@ -5,8 +5,7 @@ import vm from 'node:vm';
 
 const loader = await readFile(new URL('../scripts/spotlight/spotlight-loader.js', import.meta.url), 'utf8');
 const css = await readFile(new URL('../abyss.css', import.meta.url), 'utf8');
-const banner = await readFile(new URL('../scripts/spotlight/spotlight.html', import.meta.url), 'utf8');
-const source = loader.slice(loader.indexOf('\n// Home rows.'));
+const source = loader.slice(loader.indexOf('\n// Home rows.'), loader.indexOf('\n// Home cards.'));
 
 const id = n => String(n).padStart(32, '0');
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -148,7 +147,6 @@ test('black logos are recognised', () => {
 test('the theme draws what the script adds', () => {
   for (const part of ['.abyss-top-ten', '.abyss-card-logo', '.abyss-dark-logo', '.HiddenGems']) assert.ok(css.includes(part), part);
   assert.match(css, /\.upcomingMovieCard::before[^{]*\{\s*content: none/);
-  assert.match(banner, /const addRecent = /);
 });
 
 test('a logo stays above the progress bar of a title already started', () => {

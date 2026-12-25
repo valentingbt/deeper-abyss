@@ -652,6 +652,13 @@ html[data-theme="dark"] .MuiBox-root .tabContent.pageTabContent.is-active.abyss-
     margin-top: 52px;
 }
 
+/* Computers: the picture goes up to the edge of the window, under the bar */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    html[data-theme="dark"].layout-desktop .MuiBox-root .tabContent.pageTabContent.is-active.abyss-spotlight-active .featurediframe.focusable {
+        margin-top: 0;
+    }
+}
+
 html[data-theme="dark"] header.MuiAppBar-root {
     color: rgb(var(--abyss-accent));
     background-color: transparent !important;
@@ -1272,7 +1279,7 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
     }
 }
 
-.HiddenGems .cardImageContainer:has(> .abyss-card-logo)::after {
+.homeSectionsContainer .cardImageContainer:has(> .abyss-card-logo)::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -1291,6 +1298,200 @@ body:has(header.MuiAppBar-root) #searchPage .searchFields {
     object-fit: contain;
     object-position: left bottom;
     filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.5));
+}
+
+/* Title already started: the time left, at the other end of the logo */
+.abyss-time-left {
+    display: block !important;
+    position: absolute;
+    z-index: 1;
+    right: 6%;
+    bottom: calc(1.4em + 7px);
+    font-size: 0.95em;
+    font-weight: 500;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.abyss-time-left:empty {
+    display: none !important;
+}
+
+.homeSectionsContainer .card[data-type="Movie"]:has(.abyss-time-left ~ .abyss-card-logo) .cardText {
+    display: none;
+}
+
+/* The poster already says the title. It stays under the pictures that do not: episodes, wide
+   pictures, titles to come and those without a poster. */
+.homeSectionsContainer .card:is(.overflowPortraitCard, .portraitCard):is([data-type="Movie"], [data-type="Series"]):not(.upcomingShowCard, .upcomingMovieCard, .discover-card):not(:has(.cardImageContainer .cardText)) .cardBox > :is(.cardText, .cardFooter) {
+    display: none;
+}
+
+/* Computers: the libraries are in the top bar already, when there are some in it */
+.layout-desktop:has(header.MuiAppBar-root > .MuiToolbar-root:first-child > .MuiStack-root:first-of-type > :nth-child(3)) .homeSectionsContainer .verticalSection:has([data-type="CollectionFolder"]) {
+    display: none;
+}
+
+/* TVs: an even frame around the card in use, with the corners of the picture */
+.layout-tv .homeSectionsContainer .card:focus .cardBox:not(.visualCardBox) .cardScalable {
+    border-radius: var(--abyss-radius) !important;
+    outline-width: 4px !important;
+    outline-offset: 4px;
+}
+
+/* The larger card that opens over the one the mouse stops on (spotlight-loader.js) */
+.abyss-more {
+    position: fixed;
+    z-index: 1200;
+    overflow: hidden;
+    border-radius: calc(var(--abyss-radius) + 2px);
+    background: #1c1c1e;
+    color: #f5f5f7;
+    font-size: 1rem;
+    line-height: 1.35;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    animation: abyss-more-open 0.28s var(--abyss-ease);
+}
+
+@keyframes abyss-more-open {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
+.abyss-more-picture {
+    display: block;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #141414 center / cover no-repeat;
+}
+
+.abyss-more-picture::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), transparent 60%);
+}
+
+.abyss-more-title {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 9%;
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #fff;
+}
+
+.abyss-more-progress {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 4%;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.abyss-more-progress > i {
+    display: block;
+    height: 100%;
+    background: #fff;
+}
+
+.abyss-more-body {
+    padding: 14px 16px 18px;
+}
+
+.abyss-more-buttons {
+    display: flex;
+    gap: 9px;
+    margin-bottom: 13px;
+}
+
+.abyss-more-button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f5f5f7;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.abyss-more-button:hover {
+    border-color: rgba(255, 255, 255, 0.8);
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.abyss-more-button .material-icons {
+    font-size: 22px;
+}
+
+.abyss-more-button.abyss-more-play {
+    border-color: transparent;
+    background: #f5f5f7;
+    color: #111;
+}
+
+.abyss-more-button.abyss-more-play:hover {
+    background: #fff;
+}
+
+.abyss-more-play .material-icons {
+    font-size: 28px;
+}
+
+.abyss-more-button[aria-pressed="true"] {
+    border-color: transparent;
+    background: #f5f5f7;
+    color: #111;
+}
+
+.abyss-more-button[aria-pressed="true"] .favorite {
+    color: #e0244f;
+}
+
+.abyss-more-info {
+    margin-left: auto;
+}
+
+.abyss-more-episode {
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.abyss-more-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    font-weight: 500;
+}
+
+.abyss-more-age {
+    padding: 0 0.4em;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    font-size: 0.88em;
+}
+
+.abyss-more-rating::before {
+    content: "\2605";
+    margin-right: 0.3em;
+}
+
+.abyss-more-genres {
+    margin-top: 5px;
+    color: rgba(255, 255, 255, 0.65);
 }
 
 /* Title already started: above the progress bar, which is 7px high and 1em

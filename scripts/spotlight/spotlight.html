@@ -15,13 +15,10 @@
 <body>
 	<div id="backdrop"><img id="backdrop-img" alt="" /></div>
 	<div id="content">
+		<div id="why"></div>
 		<img id="logo" alt="" />
 		<div id="title"></div>
-		<div id="episode-label"></div>
 		<div id="meta"></div>
-		<div id="progress-wrap" style="display:none">
-			<div id="progress-bar"></div>
-		</div>
 		<div id="plot"></div>
 		<div id="buttons"></div>
 	</div>
@@ -62,25 +59,29 @@
 		// falling back to the browser language, then English.
 		const ABYSS_I18N = {
 			en: {
-				play: 'Play', resume: 'Resume', playEpisode: 'Play {0}', continueEpisode: 'Continue {0}',
+				play: 'Play', rank: 'No. {0} right now', isNew: 'New', discover: 'Discover',
+				favorite: 'Add to favorites', unfavorite: 'Remove from favorites',
 				viewDetails: 'View item details', viewDetailsFor: 'View details for {0}', showItem: 'Show item {0}',
 				nothingToShow: 'Nothing to show', dismiss: 'Dismiss notification', viewRelease: 'View release',
 				dontShowAgain: "Don't show again", updateAvailable: 'Deeper Abyss v{0} available, download and re-run the installer to update.', updateReady: 'Deeper Abyss v{0} is installed. Restart Jellyfin to apply it.'
 			},
 			fr: {
-				play: 'Lecture', resume: 'Reprendre', playEpisode: 'Lire {0}', continueEpisode: 'Continuer {0}',
+				play: 'Lecture', rank: 'N° {0} du moment', isNew: 'Nouveau', discover: 'À découvrir',
+				favorite: 'Ajouter aux favoris', unfavorite: 'Retirer des favoris',
 				viewDetails: 'Voir les détails', viewDetailsFor: 'Voir les détails de {0}', showItem: 'Afficher l’élément {0}',
 				nothingToShow: 'Rien à afficher', dismiss: 'Fermer la notification', viewRelease: 'Voir la version',
 				dontShowAgain: 'Ne plus afficher', updateAvailable: 'Deeper Abyss v{0} est disponible : téléchargez-le et relancez l’installateur pour mettre à jour.', updateReady: 'Deeper Abyss v{0} est installé. Redémarrez Jellyfin pour l’appliquer.'
 			},
 			es: {
-				play: 'Reproducir', resume: 'Reanudar', playEpisode: 'Reproducir {0}', continueEpisode: 'Continuar {0}',
+				play: 'Reproducir', rank: 'N.º {0} del momento', isNew: 'Nuevo', discover: 'Por descubrir',
+				favorite: 'Añadir a favoritos', unfavorite: 'Quitar de favoritos',
 				viewDetails: 'Ver detalles', viewDetailsFor: 'Ver detalles de {0}', showItem: 'Mostrar elemento {0}',
 				nothingToShow: 'Nada que mostrar', dismiss: 'Cerrar notificación', viewRelease: 'Ver versión',
 				dontShowAgain: 'No volver a mostrar', updateAvailable: 'Deeper Abyss v{0} disponible: descárgalo y vuelve a ejecutar el instalador para actualizar.', updateReady: 'Deeper Abyss v{0} está instalado. Reinicia Jellyfin para aplicarlo.'
 			},
 			de: {
-				play: 'Abspielen', resume: 'Fortsetzen', playEpisode: '{0} abspielen', continueEpisode: '{0} fortsetzen',
+				play: 'Abspielen', rank: 'Nr. {0} im Moment', isNew: 'Neu', discover: 'Zum Entdecken',
+				favorite: 'Zu Favoriten hinzufügen', unfavorite: 'Aus Favoriten entfernen',
 				viewDetails: 'Details anzeigen', viewDetailsFor: 'Details zu {0} anzeigen', showItem: 'Element {0} anzeigen',
 				nothingToShow: 'Nichts anzuzeigen', dismiss: 'Benachrichtigung schließen', viewRelease: 'Version ansehen',
 				dontShowAgain: 'Nicht mehr anzeigen', updateAvailable: 'Deeper Abyss v{0} ist verfügbar. Herunterladen und das Installationsprogramm erneut ausführen, um zu aktualisieren.', updateReady: 'Deeper Abyss v{0} ist installiert. Starte Jellyfin neu, um es zu übernehmen.'
@@ -114,12 +115,11 @@
 
 		(() => {
 			const $ = id => document.getElementById(id);
-			const AUTO_INTERVAL = 5000;
+			const AUTO_INTERVAL = 8000;
 			const REFRESH_INTERVAL = 60000;
-			const FIELDS = 'Overview,RunTimeTicks,UserData,OfficialRating,CommunityRating,SeriesName,SeriesId,ParentIndexNumber,IndexNumber,PlaybackPositionTicks,Width';
+			const FIELDS = 'Overview,DateCreated,RecursiveItemCount,Width';
 			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 			const imageCache = new Map();
-			const imageSizes = new Map();
 			let items = [];
 			let currentIndex = 0;
 			let autoTimer = null;
@@ -136,6 +136,7 @@
 
 			const SVG_PLAY = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Z"/></svg>`;
 			const SVG_INFO = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M423.5-703.5Q400-727 400-760t23.5-56.5Q447-840 480-840t56.5 23.5Q560-793 560-760t-23.5 56.5Q513-680 480-680t-56.5-23.5Zm14 566Q420-155 420-180v-360q0-25 17.5-42.5T480-600q25 0 42.5 17.5T540-540v360q0 25-17.5 42.5T480-120q-25 0-42.5-17.5Z"/></svg>`;
+			const SVG_HEART = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="#e3e3e3"><path d="m12 21-1.450-1.300C5.400 15.050 2 12 2 8.250 2 5.200 4.400 2.800 7.450 2.800c1.750 0 3.400.8 4.550 2.100 1.150-1.300 2.800-2.100 4.550-2.100C19.600 2.800 22 5.200 22 8.250c0 3.750-3.400 6.800-8.550 11.450z"/></svg>`;
 			const SVG_STAR = `<svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor" aria-hidden="true"><path d="m480-285-164 98q-11 6-21.5 5t-18.5-7q-8-6-12-16.5t-1-21.5l43-183-145-123q-9-8-11-18.5t1-20.5q3-10 11-16.5t20-7.5l190-17 75-174q5-11 14-16.5t19-5.5q10 0 19 5.5t14 16.5l75 175 190 16q12 1 20 8t11 17q3 10 .5 20T798-533L654-410l43 183q3 11-1 21.5T684-189q-8 6-18.5 7t-21.5-5l-164-98Z"/></svg>`;
 
 			function isTvLayout() {
@@ -149,6 +150,11 @@
 
 			const tvMode = isTvLayout();
 			if (tvMode) document.body.classList.add('tv-mode');
+
+			// On computers the first row lies over the foot of the banner: same test as in spotlight-loader.js.
+			try {
+				document.body.classList.toggle('wide-mode', window.parent.document.documentElement.classList.contains('layout-desktop'));
+			} catch { /* cross-origin parent */ }
 
 			let tvActive = false;
 			let tvFocusables = [];
@@ -275,7 +281,7 @@
 						.some(address => normalizeAddress(address) === baseUrl);
 					const server = servers.find(entry => entry.AccessToken && entry.UserId && matchesBase(entry))
 						|| servers.find(entry => entry.AccessToken && entry.UserId);
-					return { token: server?.AccessToken, userId: server?.UserId };
+					return { token: server?.AccessToken, userId: server?.UserId, serverId: server?.Id };
 				} catch { return {}; }
 			}
 
@@ -342,27 +348,6 @@
 			function clearImageCache() {
 				for (const objectUrl of imageCache.values()) URL.revokeObjectURL(objectUrl);
 				imageCache.clear();
-				imageSizes.clear();
-			}
-
-			async function imageSize(objectUrl) {
-				if (imageSizes.has(objectUrl)) return imageSizes.get(objectUrl);
-				const size = await new Promise(resolve => {
-					const probe = new Image();
-					probe.onload = () => resolve({ width: probe.naturalWidth, height: probe.naturalHeight });
-					probe.onerror = () => resolve(null);
-					probe.src = objectUrl;
-				});
-				imageSizes.set(objectUrl, size);
-				return size;
-			}
-
-			// True when the image would be stretched more than 1.5x to cover the banner (typically a small episode still).
-			async function isTooSmall(objectUrl) {
-				const size = await imageSize(objectUrl);
-				if (!size || !size.width || !size.height) return false;
-				const dpr = Math.min(window.devicePixelRatio || 1, 2);
-				return Math.max(window.innerWidth * dpr / size.width, window.innerHeight * dpr / size.height) > 1.5;
 			}
 
 			function wait(ms, signal) {
@@ -461,7 +446,8 @@
 			}
 
 			const base = getBaseUrl();
-			const { token, userId } = getAuth(base);
+			const { token, userId, serverId } = getAuth(base);
+			const TOP_KEY = `abyss-top-ten-${serverId}-${userId}`;
 			if (!base || !token || !userId) { $('empty').style.display = 'flex'; return; }
 			const headers = authHeaders(token);
 
@@ -470,53 +456,77 @@
 				return response.ok ? response.json() : {};
 			}
 
-			async function fetchItems(signal) {
-				const MIN_ITEMS = 5;
-				const MAX_ITEMS = 7;
+			// The titles of the banner: nothing the user has seen or started, by turns from the Top 10 and from the
+			// latest additions. `top` is in the order of the Top 10, `resume` is what is being watched.
+			function chooseFeatured({ top = [], recent = [], older = [], resume = [] }, now = Date.now()) {
+				const MIN = 5, MAX = 7, MAX_TOP = 4, NEW_FOR = 30 * 86400000;
+				const keyOf = item => [item.Type, item.Name, item.ProductionYear].join('|');
+				const inProgress = new Set(resume.flatMap(item => [item.Id, item.SeriesId]).filter(Boolean));
+				const started = item => {
+					const data = item.UserData || {};
+					return Boolean(data.Played || data.PlaybackPositionTicks > 0 || data.PlayedPercentage > 0 || inProgress.has(item.Id)
+						|| (item.RecursiveItemCount > 0 && data.UnplayedItemCount < item.RecursiveItemCount));
+				};
+				// A film kept in two libraries, normal and 4K: seen in one, it is not new in the other.
+				const known = new Set([...top, ...recent, ...older].filter(started).map(keyOf));
+				const drawable = item => Boolean(item.BackdropImageTags?.length);
+				const fresh = item => drawable(item) && !known.has(keyOf(item));
 
-				const [resumeResult, nextUpResult] = await Promise.allSettled([
-					fetchJson(`${base}/Users/${userId}/Items/Resume?Limit=3&Recursive=true&IncludeItemTypes=Movie,Episode&Fields=${FIELDS}`, signal),
-					fetchJson(`${base}/Shows/NextUp?Limit=5&UserId=${userId}&Fields=${FIELDS}`, signal)
+				// Two copies among the latest additions take one place: the sharpest one.
+				const once = list => [...list.reduce((kept, item) => {
+					const twin = kept.get(keyOf(item));
+					return !twin || (item.Width || 0) > (twin.Width || 0) ? kept.set(keyOf(item), item) : kept;
+				}, new Map()).values()];
+
+				const fromTop = (top.length < MIN ? [] : top.slice(0, 10))
+					.map((item, index) => ({ ...item, _why: 'top', _rank: index + 1 })).filter(fresh).slice(0, MAX_TOP);
+				const ranked = new Set(fromTop.map(keyOf));
+				const latest = once(recent.filter(item => fresh(item) && !ranked.has(keyOf(item))))
+					.map(item => ({ ...item, _why: now - Date.parse(item.DateCreated) < NEW_FOR ? 'new' : 'discover' }));
+				const picked = [];
+				while (picked.length < MAX && (fromTop.length || latest.length)) {
+					if (fromTop.length) picked.push(fromTop.shift());
+					if (latest.length && picked.length < MAX) picked.push(latest.shift());
+				}
+				const fill = (list, why) => {
+					for (const item of once(list)) {
+						if (picked.length < MIN && !picked.some(other => keyOf(other) === keyOf(item))) picked.push({ ...item, _why: why });
+					}
+				};
+				fill(older.filter(fresh), 'discover');
+				fill(recent.filter(drawable), null); // all seen: the latest additions, without a word about them
+				return picked;
+			}
+
+			// Kept in the browser by the home rows of spotlight-loader.js
+			function topIds() {
+				try { return (JSON.parse(localStorage.getItem(TOP_KEY)) || {}).ids || []; }
+				catch { return []; }
+			}
+
+			async function fetchItems(signal) {
+				const list = async query => {
+					try {
+						return (await fetchJson(`${base}/Users/${userId}/Items?${query}&Fields=${FIELDS}`, signal)).Items || [];
+					} catch (error) {
+						if (error.name === 'AbortError') throw error;
+						return [];
+					}
+				};
+				const library = 'Recursive=true&IncludeItemTypes=Movie,Series';
+				const ids = topIds();
+				const [ranked, recent, resume] = await Promise.all([
+					ids.length ? list(`Ids=${ids.join(',')}`) : [],
+					list(`${library}&SortBy=DateCreated&SortOrder=Descending&Limit=40`),
+					list('Recursive=true&Filters=IsResumable&IncludeItemTypes=Movie,Episode&Limit=100')
 				]);
 				if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-				const resumeItems = resumeResult.status === 'fulfilled' ? resumeResult.value.Items || [] : [];
-				const nextUpItems = nextUpResult.status === 'fulfilled' ? nextUpResult.value.Items || [] : [];
-				const combined = [
-					...resumeItems.map(item => ({ ...item, _source: 'resume' })),
-					...nextUpItems.map(item => ({ ...item, _source: 'nextup' }))
-				];
-				const picked = new Map(combined.map(item => [item.Id, item]));
-
-				// A film kept in two libraries, normal and 4K, takes one place: the sharpest copy.
-				const addRecent = (item, source) => {
-					const twin = [...picked.values()].find(other => other.Id === item.Id ||
-						(other.Type === item.Type && other.Name === item.Name && other.ProductionYear === item.ProductionYear));
-					if (!twin) { if (picked.size < MAX_ITEMS) picked.set(item.Id, { ...item, _source: source }); return; }
-					if (twin._source !== source || twin.Id === item.Id || !((item.Width || 0) > (twin.Width || 0))) return;
-					picked.set(twin.Id, { ...item, _source: source });
-				};
-
-				// Tier 2: top up with recently added movies if below the target minimum.
-				if (picked.size < MIN_ITEMS) {
-					try {
-						const recentMovies = await fetchJson(`${base}/Users/${userId}/Items?Limit=${MAX_ITEMS * 2}&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Movie&Fields=${FIELDS}`, signal);
-						for (const item of recentMovies.Items || []) addRecent(item, 'recent-movie');
-					} catch (error) {
-						if (error.name === 'AbortError') throw error;
-					}
-				}
-
-				// Tier 3: still below the minimum -> top up with recently added shows.
-				if (picked.size < MIN_ITEMS) {
-					try {
-						const recentShows = await fetchJson(`${base}/Users/${userId}/Items?Limit=${MAX_ITEMS * 2}&Recursive=true&SortBy=DateCreated&SortOrder=Descending&IncludeItemTypes=Series&Fields=${FIELDS}`, signal);
-						for (const item of recentShows.Items || []) addRecent(item, 'recent-show');
-					} catch (error) {
-						if (error.name === 'AbortError') throw error;
-					}
-				}
-
-				return [...picked.values()].slice(0, MAX_ITEMS);
+				const byId = new Map(ranked.map(item => [item.Id, item]));
+				const found = { top: ids.map(id => byId.get(id)).filter(Boolean), recent, resume };
+				const chosen = chooseFeatured(found);
+				if (chosen.length >= 5 && chosen.every(item => item._why)) return chosen;
+				found.older = await list(`${library}&Filters=IsUnplayed&SortBy=Random&Limit=20`);
+				return chooseFeatured(found);
 			}
 
 			function stopAuto() {
@@ -576,41 +586,16 @@
 			}
 
 			function itemImageUrls(item) {
-				const isEpisode = item.Type === 'Episode';
-				const artworkId = isEpisode ? item.SeriesId || item.Id : item.Id;
-				return {
-					primary: isEpisode ? imageUrl(item.Id, 'Primary') : null,
-					backdrop: imageUrl(artworkId, 'Backdrop', 0),
-					logo: imageUrl(artworkId, 'Logo')
-				};
+				return { backdrop: imageUrl(item.Id, 'Backdrop', 0), logo: item.ImageTags?.Logo ? imageUrl(item.Id, 'Logo') : null };
 			}
 
 			async function fetchArtwork(item, signal) {
 				const urls = itemImageUrls(item);
-				const logoPromise = fetchImage(urls.logo, signal);
-				const preferBackdrop = localStorage.getItem('abyss-prefer-backdrop') === 'true';
-				let backdrop;
-				let primaryBackdrop;
-				if (preferBackdrop) {
-					backdrop = await fetchImage(urls.backdrop, signal);
-					primaryBackdrop = false;
-					if (!backdrop && urls.primary) {
-						backdrop = await fetchImage(urls.primary, signal);
-						primaryBackdrop = true;
-					}
-				} else {
-					backdrop = urls.primary ? await fetchImage(urls.primary, signal) : null;
-					primaryBackdrop = Boolean(backdrop);
-					// No episode image, or one too small to stay sharp: use the series backdrop when there is one.
-					if (!backdrop || await isTooSmall(backdrop)) {
-						const seriesBackdrop = await fetchImage(urls.backdrop, signal);
-						if (seriesBackdrop) {
-							backdrop = seriesBackdrop;
-							primaryBackdrop = false;
-						}
-					}
-				}
-				return { backdrop, logo: await logoPromise, primaryBackdrop };
+				const [backdrop, logo] = await Promise.all([
+					item.BackdropImageTags?.length ? fetchImage(urls.backdrop, signal) : null,
+					urls.logo ? fetchImage(urls.logo, signal) : null
+				]);
+				return { backdrop, logo };
 			}
 
 			function queuePreload() {
@@ -633,37 +618,40 @@
 				}
 			}
 
+			// Jellyfin plays from its own page: see abyssPlay in spotlight-loader.js.
 			function triggerPlayback(item, route) {
 				try {
-					const parentDoc = window.top.document;
-					const actionButton = parentDoc.querySelector(
-						`[data-id="${item.Id}"][data-action="resume"],` +
-						`[data-id="${item.Id}"] [data-action="resume"],` +
-						`[data-id="${item.Id}"][data-action="play"],` +
-						`[data-id="${item.Id}"] [data-action="play"]`
-					);
-					if (actionButton) { actionButton.click(); return; }
-					const card = parentDoc.querySelector(`[data-id="${item.Id}"]`);
-					if (card) { card.click(); return; }
+					if (window.parent.abyssPlay?.(item)) return;
 				} catch (error) {
 					console.warn('[Abyss Spotlight] Could not trigger playback:', error);
 				}
 				navigateTo(route);
 			}
 
+			async function toggleFavorite(item, button) {
+				const favorite = !item.UserData?.IsFavorite;
+				const show = value => {
+					item.UserData = { ...item.UserData, IsFavorite: value };
+					button.setAttribute('aria-pressed', String(value));
+					button.setAttribute('aria-label', t(value ? 'unfavorite' : 'favorite'));
+				};
+				show(favorite);
+				try {
+					const response = await fetch(`${base}/UserFavoriteItems/${item.Id}?userId=${userId}`, { method: favorite ? 'POST' : 'DELETE', headers });
+					if (!response.ok) show(!favorite);
+				} catch { show(!favorite); }
+			}
+
 			function updateContent(item, artwork) {
-				const isEpisode = item.Type === 'Episode';
-				const detailId = isEpisode ? item.SeriesId || item.Id : item.Id;
-				const detailRoute = `/details?id=${detailId}`;
-				const playRoute = `/video?id=${item.Id}`;
-				const title = isEpisode ? item.SeriesName || item.Name : item.Name;
+				const detailRoute = `/details?id=${item.Id}`;
+				const title = item.Name;
 				const backdropImage = $('backdrop-img');
 				const logo = $('logo');
 				const titleElement = $('title');
 
 				if (artwork.backdrop) {
 					backdropImage.src = artwork.backdrop;
-					backdropImage.style.objectPosition = artwork.primaryBackdrop ? 'center center' : 'center 20%';
+					backdropImage.style.objectPosition = 'center 20%';
 					$('backdrop').classList.add('loaded');
 					startZoom(backdropImage);
 				} else {
@@ -675,14 +663,13 @@
 				}
 
 				try {
-					const syncUrl = artwork.backdrop
-						? (artwork.primaryBackdrop ? itemImageUrls(item).primary : itemImageUrls(item).backdrop)
-						: null;
+					const syncUrl = artwork.backdrop ? itemImageUrls(item).backdrop : null;
 					if (syncUrl) {
 						window.parent.postMessage({ type: 'abyss-spotlight', action: 'backdrop-sync', url: syncUrl }, window.location.origin);
 					}
 				} catch { /* parent sync is optional */ }
-				let episodePrefix = '';
+
+				$('why').textContent = item._why === 'top' ? t('rank', item._rank) : item._why === 'new' ? t('isNew') : item._why === 'discover' ? t('discover') : '';
 
 				try {
 					if (artwork.logo) {
@@ -700,31 +687,11 @@
 				}
 
 				try {
-					if (isEpisode) {
-						const parts = [];
-						if (item.ParentIndexNumber != null && item.IndexNumber != null) {
-							episodePrefix = `S${item.ParentIndexNumber} E${item.IndexNumber}`;
-							parts.push(episodePrefix);
-						}
-						if (item.Name) parts.push(item.Name);
-						$('episode-label').textContent = parts.join('  \u2013  ');
-						$('episode-label').style.display = 'block';
-					} else {
-						$('episode-label').textContent = '';
-						$('episode-label').style.display = 'none';
-					}
-				} catch (error) {
-					console.error('[Abyss Spotlight] episode label section failed:', error);
-				}
-
-				try {
-					const isResume = item._source === 'resume';
-					const playLabel = isResume ? (isEpisode && episodePrefix ? t('continueEpisode', episodePrefix) : t('resume')) : (isEpisode && episodePrefix ? t('playEpisode', episodePrefix) : t('play'));
 					const playButton = document.createElement('button');
 					playButton.type = 'button';
 					playButton.className = 'btn btn-play';
-					setButtonContent(playButton, SVG_PLAY, playLabel);
-					playButton.addEventListener('click', () => triggerPlayback(item, playRoute));
+					setButtonContent(playButton, SVG_PLAY, t('play'));
+					playButton.addEventListener('click', () => triggerPlayback(item, detailRoute));
 
 					const infoButton = document.createElement('a');
 					infoButton.className = 'btn btn-info';
@@ -736,6 +703,15 @@
 					while (buttonsContainer.firstChild) buttonsContainer.removeChild(buttonsContainer.firstChild);
 					buttonsContainer.appendChild(playButton);
 					buttonsContainer.appendChild(infoButton);
+
+					const favoriteButton = document.createElement('button');
+					favoriteButton.type = 'button';
+					favoriteButton.className = 'btn btn-info btn-favorite';
+					favoriteButton.setAttribute('aria-pressed', String(Boolean(item.UserData?.IsFavorite)));
+					favoriteButton.setAttribute('aria-label', t(item.UserData?.IsFavorite ? 'unfavorite' : 'favorite'));
+					setButtonContent(favoriteButton, SVG_HEART);
+					favoriteButton.addEventListener('click', () => toggleFavorite(item, favoriteButton));
+					buttonsContainer.appendChild(favoriteButton);
 				} catch (error) {
 					console.error('[Abyss Spotlight] buttons section failed:', error);
 				}
@@ -752,16 +728,6 @@
 					if (Number.isFinite(rating) && rating > 0) meta.appendChild(metaFact(rating.toFixed(1), '', SVG_STAR));
 				} catch (error) {
 					console.error('[Abyss Spotlight] meta section failed:', error);
-				}
-
-				try {
-					const isResume = item._source === 'resume';
-					const userData = item.UserData || {};
-					const played = Number(userData.PlayedPercentage);
-					$('progress-wrap').style.display = played > 0 && isResume ? 'block' : 'none';
-					$('progress-bar').style.width = `${Math.min(Math.max(played || 0, 0), 100)}%`;
-				} catch (error) {
-					console.error('[Abyss Spotlight] progress bar section failed:', error);
 				}
 
 				try {
@@ -898,6 +864,10 @@
 				if (action === 'tv-stay') enterTvFocus(tvFocusIndex);
 			});
 			document.addEventListener('visibilitychange', () => { document.hidden ? pause() : resume(); });
+			// First visit: the Top 10 is read while the banner is already there.
+			window.addEventListener('storage', event => {
+				if (event.key === TOP_KEY && !event.oldValue && !paused && !tvActive) refreshItems().then(startAuto);
+			});
 			window.addEventListener('pagehide', dispose, { once: true });
 			reducedMotion.addEventListener?.('change', () => {
 				if (reducedMotion.matches) {
