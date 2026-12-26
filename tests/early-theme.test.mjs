@@ -7,7 +7,7 @@ const source = loader.match(/\/\/ --- Early theme ---\n([\s\S]*?)\/\/ --- End of
 const CSS = "@import url('https://cdn.jsdelivr.net/gh/valentingbt/deeper-abyss@v1.1.3/abyss.css');";
 
 // A page reduced to what the script touches: styles, storage, one request, a clock.
-function page({ css = CSS, status = 200, type = 'text/css; charset=utf-8', storage = {}, src = 'http://tv.lan/jellyfin/web/ui/spotlight-loader.js?v=1.1.3' } = {}) {
+function page({ css = CSS, status = 200, type = 'text/css; charset=utf-8', storage = {}, src = 'http://tv.lan/jellyfin/web/ui/spotlight-loader.js?v=1.1.3', hash = '#/home' } = {}) {
   const styles = [], asked = [], timers = [];
   let now = 0;
   const add = (textContent, loaded = true) => {
@@ -26,13 +26,13 @@ function page({ css = CSS, status = 200, type = 'text/css; charset=utf-8', stora
     getResponseHeader() { return type; }
     send() { this.status = status; this.responseText = css; this.onload(); }
   }
-  const window = {};
+  const window = {}, location = { hash };
   const setInterval = (run, every) => timers.push({ run, every, next: every });
   const clearInterval = id => { timers[id - 1] = null; };
-  new Function('window', 'document', 'localStorage', 'XMLHttpRequest', 'setInterval', 'clearInterval', 'Date', source)(
-    window, document, { getItem: key => storage[key] ?? null }, XMLHttpRequest, setInterval, clearInterval, { now: () => now });
+  new Function('window', 'document', 'localStorage', 'XMLHttpRequest', 'setInterval', 'clearInterval', 'Date', 'location', source)(
+    window, document, { getItem: key => storage[key] ?? null }, XMLHttpRequest, setInterval, clearInterval, { now: () => now }, location);
   return {
-    styles, asked, window, add,
+    styles, asked, window, add, location,
     wait(seconds) {
       for (const end = now + seconds * 1000; now < end;) {
         now += 100;
@@ -90,4 +90,26 @@ test('an empty theme, an error or a web page in its place adds nothing', () => {
   assert.equal(page({ css: '' }).styles.length, 0);
   assert.equal(page({ status: 404 }).styles.length, 0);
   assert.equal(page({ type: 'text/html' }).styles.length, 0);
+});
+
+test('the administration keeps the look of Jellyfin, which puts no custom CSS there', () => {
+  for (const hash of ['#/dashboard', '#/dashboard/plugins/6d0b?name=Deeper%20Abyss', '#/metadata', '#/configurationpage?name=Deeper%20Abyss']) {
+    assert.equal(page({ hash }).styles[0].media, 'not all', hash);
+  }
+  for (const hash of ['', '#/home', '#/details?id=1&from=/dashboard', '#/mypreferencesmenu']) {
+    assert.notEqual(page({ hash }).styles[0].media, 'not all', hash);
+  }
+});
+
+test('opened on the dashboard, the theme waits there for the next page', () => {
+  const p = page({ hash: '#/dashboard' }), early = p.styles[0];
+  p.window.ApiClient = {};
+  p.wait(120);
+  assert.equal(early.media, 'not all');
+  p.location.hash = '#/home';
+  p.wait(1);
+  assert.equal(early.media, '');
+  const own = p.add(CSS);
+  p.wait(3);
+  assert.deepEqual(p.styles, [own]);
 });

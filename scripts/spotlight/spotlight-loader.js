@@ -29,13 +29,26 @@
     }
   }
 
+  // Jellyfin puts no custom CSS in the administration: the theme only waits there.
+  function place() {
+    var away = /^#\/?(dashboard|metadata|configurationpage)(?![^\/?])/i.test(location.hash);
+    var media = away ? "not all" : "";
+    if (early.media !== media) early.media = media; // setting it again would restyle the page
+    return !away;
+  }
+
   function show(css) {
     early = document.createElement("style");
     early.textContent = css;
+    place();
     document.body.insertBefore(early, document.body.firstChild);
 
     var ready = 0, started = 0;
     var timer = setInterval(function () {
+      if (!place()) {
+        started = 0;
+        return;
+      }
       if (!started && window.ApiClient) started = Date.now();
       var own = Array.prototype.some.call(document.querySelectorAll("style"), function (style) {
         return style !== early && style.textContent === css && isLoaded(style);
