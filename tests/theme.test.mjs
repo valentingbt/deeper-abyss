@@ -49,6 +49,14 @@ test('Jellyfin 12 app bar overlays an active Spotlight', () => {
   assert.match(theme, /background-image:\s*none\s*!important/);
 });
 
+test('the tabs of the top bar leave the page of a film or a series', () => {
+  const open = 'html\\[data-theme="dark"\\]:has\\(#itemDetailPage:not\\(\\.hide\\)\\) header\\.MuiAppBar-root';
+  const [, rule] = theme.match(new RegExp(`${open}[^{]*:first-of-type>:not\\(:first-child\\),\\s*${open}[^{]*::before \\{([^}]*)\\}`)) || [];
+  assert.ok(rule, 'rule for the tabs and their pill');
+  assert.match(rule, /opacity: 0;/);
+  assert.match(rule, /visibility: hidden;/); // out of the reach of the mouse and the keyboard too
+});
+
 test('Jellyfin 12 modern display settings keep Abyss theme locked', () => {
   assert.match(theme, /#displayPreferencesPage[^\n]*input\[name=["']theme["']\]/);
   assert.match(theme, /#displayPreferencesPage[^\n]*input\[name=["']dashboardTheme["']\]/);

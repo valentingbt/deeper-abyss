@@ -49,7 +49,7 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 <img src="docs/screenshots/tv.webp" alt="Film page on a TV" width="100%">
 
-**Top bar.** In Jellyfin's modern interface, the logo sits on the left and the tabs in a centred pill.
+**Top bar.** In Jellyfin's modern interface, the logo sits on the left and the tabs in a centred pill. On the page of a film or a series, the tabs make way for the picture.
 
 **Also:** the banner speaks English, French, Spanish and German, and the highlight slides from one tab to the next.
 

@@ -533,6 +533,8 @@ header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-
     background-color: rgba(var(--abyss-glass-tint), 0.6);
     -webkit-backdrop-filter: blur(var(--abyss-glass-blur));
     backdrop-filter: blur(var(--abyss-glass-blur));
+    transition: opacity 0.25s var(--abyss-ease),
+        visibility 0.25s;
 }
 
 html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>.MuiButton-root:not(:first-child) {
@@ -541,6 +543,20 @@ html[data-theme="dark"] header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiS
     padding: 0.5rem clamp(0.6rem, 1.15vw, 1.3rem);
     font-size: 1rem;
     font-weight: 500;
+    transition: background-color 0.25s var(--abyss-ease),
+        color 0.25s var(--abyss-ease),
+        opacity 0.25s var(--abyss-ease),
+        visibility 0.25s;
+}
+
+/* On the page of a film or a series, the picture has the top of the page to itself: the tabs
+   and their pill go, "Play" stays the only white button. The back button, the name (which
+   leads home) and the tools stay, at the same place. */
+html[data-theme="dark"]:has(#itemDetailPage:not(.hide)) header.MuiAppBar-root>.MuiToolbar-root:first-child>.MuiStack-root:first-of-type>:not(:first-child),
+html[data-theme="dark"]:has(#itemDetailPage:not(.hide)) header.MuiAppBar-root>.MuiToolbar-root:first-child:has(>.MuiStack-root:first-of-type>a+*)::before {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 /* A block, so that a name that does not fit ends with an ellipsis */
