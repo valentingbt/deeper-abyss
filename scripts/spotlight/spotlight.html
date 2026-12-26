@@ -133,6 +133,7 @@
 			let zoomAnimation = null;
 			let renderSequence = 0;
 			let lastRefresh = 0;
+			let firstBackdrop = null;
 			let paused = true;
 			let disposed = false;
 
@@ -315,13 +316,20 @@
 				catch { window.location.hash = route; }
 			}
 
+			// Jellyfin prepares each size of a picture once, which takes a second for a large one. With a few
+			// sizes instead of the exact one of each window, it is nearly always ready.
+			function backdropWidth(width, height, dpr) {
+				const needed = Math.max(width, height * 16 / 9) * dpr;
+				return [960, 1280, 1600, 1920].find(size => size >= needed) || 2560;
+			}
+
 			function imageDimensions(type) {
 				const dpr = Math.min(window.devicePixelRatio || 1, 2);
 				if (type === 'Logo') {
 					return { width: Math.min(960, Math.ceil(window.innerWidth * 0.55 * dpr)), height: Math.min(360, Math.ceil(120 * dpr)) };
 				}
-				// The backdrop covers the banner and zooms up to 1.08x.
-				return { width: Math.min(2560, Math.ceil(window.innerWidth * dpr * 1.08)), height: Math.min(1440, Math.ceil(window.innerHeight * dpr * 1.08)) };
+				const width = backdropWidth(window.innerWidth, window.innerHeight, dpr);
+				return { width, height: width * 9 / 16 };
 			}
 
 			function imageUrl(itemId, type, index = null) {
@@ -334,6 +342,7 @@
 			}
 
 			async function fetchImage(url, signal) {
+				if (firstBackdrop?.url === url) await firstBackdrop.ready;
 				if (imageCache.has(url)) return imageCache.get(url);
 				try {
 					const response = await fetch(url, { headers, signal });
@@ -517,7 +526,10 @@
 				};
 				if (LIBRARY_IDS.length) {
 					const byId = new Map((await list(`Ids=${LIBRARY_IDS.join(',')}`)).map(item => [item.Id, item]));
-					return LIBRARY_IDS.map(id => byId.get(id)).filter(Boolean)
+					const found = LIBRARY_IDS.map(id => byId.get(id)).filter(Boolean);
+					// Chosen at the visit before: one of them may have been seen since
+					const unseen = found.filter(item => !item.UserData?.Played);
+					return (unseen.length ? unseen : found)
 						.map(item => ({ ...item, _why: item.UserData?.Played ? null : Date.now() - Date.parse(item.DateCreated) < 30 * 86400000 ? 'new' : 'discover' }));
 				}
 				const library = 'Recursive=true&IncludeItemTypes=Movie,Series';
@@ -765,9 +777,12 @@
 				try {
 					const artwork = await fetchArtwork(item, signal);
 					if (signal.aborted || sequence !== renderSequence) return false;
+					// The first picture has nothing to replace: it comes at once, and faster
+					const first = !$('backdrop').classList.contains('loaded');
+					document.body.classList.toggle('arriving', first);
 					$('content').classList.remove('visible');
 					$('backdrop').classList.remove('loaded');
-					await wait(reducedMotion.matches ? 0 : 260, signal);
+					await wait(first || reducedMotion.matches ? 0 : 260, signal);
 					if (signal.aborted || sequence !== renderSequence) return false;
 					try {
 						updateContent(item, artwork);
@@ -888,6 +903,11 @@
 			});
 
 			checkForUpdate(base, token, userId);
+			// The first picture of a library is known already: asked for now, it comes with the texts, not after them
+			if (LIBRARY_IDS.length && !document.hidden) {
+				const url = imageUrl(LIBRARY_IDS[0], 'Backdrop', 0);
+				firstBackdrop = { url, ready: fetchImage(url) };
+			}
 			if (!document.hidden) resume();
 		})();
 	</script>

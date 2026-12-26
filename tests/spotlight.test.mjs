@@ -146,3 +146,13 @@ test('banner: when everything has been seen it is not empty, and says nothing', 
   assert.ok(chosen.every(item => item._why === null));
   assert.deepEqual(chooseFeatured({}, NOW), []);
 });
+
+test('backdrops come in a few sizes, so that the server has them ready for everyone', () => {
+  const backdropWidth = new Function(`${script.match(/function backdropWidth[\s\S]*?\n\t\t\t}/)[0]}; return backdropWidth;`)();
+  assert.equal(backdropWidth(1621, 911, 1), 1920);
+  assert.equal(backdropWidth(1613, 907, 1), 1920);
+  assert.equal(backdropWidth(1920, 1080, 1), 1920);
+  assert.equal(backdropWidth(1280, 720, 1), 1280);
+  assert.equal(backdropWidth(412, 720, 2), 2560); // a tall phone needs the height
+  assert.equal(backdropWidth(3840, 1100, 2), 2560);
+});

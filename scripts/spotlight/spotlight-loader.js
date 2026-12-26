@@ -1878,8 +1878,9 @@
   }
 
   // latest: the titles of the library, the last added first. best: the best rated first.
+  // pinned: the titles of the banner when it is already on screen.
   // Each title is there once, in the banner or in one row.
-  function arrange(type, latest, best, day) {
+  function arrange(type, latest, best, day, pinned) {
     var used = {};
     function twin(item) { return [item.Name, item.ProductionYear].join("|"); }
     function free(item) { return !used[twin(item)]; }
@@ -1903,7 +1904,9 @@
     }
     function drawable(item) { return (item.BackdropImageTags || []).length > 0; }
 
-    if (latest.length < SMALL) return { banner: sorted(latest.filter(drawable)).slice(0, 5), rows: [], small: true };
+    var onScreen = latest.filter(function (item) { return (pinned || []).indexOf(item.Id) >= 0; });
+
+    if (latest.length < SMALL) return { banner: onScreen.length ? onScreen : sorted(latest.filter(drawable)).slice(0, 5), rows: [], small: true };
 
     // Thirty titles in rows of twenty would make a single row
     var size = Math.min(ROW, Math.max(9, Math.ceil(latest.length / 6)));
@@ -1911,7 +1914,7 @@
     var candidates = latest.filter(drawable);
     var others = candidates.filter(free);
     // A library hardly larger than the first row: the banner shows titles of that row
-    var banner = sorted(others.length >= 5 ? others : candidates).slice(0, latest.length < 60 ? 4 : 6);
+    var banner = onScreen.length ? onScreen : sorted(others.length >= 5 ? others : candidates).slice(0, latest.length < 60 ? 4 : 6);
     take(banner, banner.length);
     rows.push({ key: "top", items: take(best.filter(function (item) { return rating(item) >= 7; }), size) });
 
@@ -1944,6 +1947,24 @@
     return { library: library, view: view, page: PAGES[route[1]].id, type: PAGES[route[1]].type, base: "#/" + route[1] + "?" + parameters };
   }
 
+  // The titles chosen for the banner of each library. At the next visit it opens with them at once,
+  // without waiting for the whole library, while today's choice is made for the visit after.
+  var BANNERS = "abyss-banners", WEEK = 7 * DAY;
+
+  function banners() {
+    try { return JSON.parse(window.localStorage.getItem(BANNERS)) || {}; } catch (error) { return {}; }
+  }
+  function remembered(key, now) {
+    var entry = banners()[key];
+    return entry && now - entry.at < WEEK && Array.isArray(entry.ids) ? entry.ids : [];
+  }
+  function remember(key, ids, now) {
+    var all = banners();
+    Object.keys(all).forEach(function (other) { if (!(now - all[other].at < WEEK)) delete all[other]; });
+    all[key] = { at: now, ids: ids };
+    try { window.localStorage.setItem(BANNERS, JSON.stringify(all)); } catch (error) { /* full or refused: chosen again next time */ }
+  }
+
   // ---- What the server knows ----
 
   var kept = {}; // library -> { at, answer }
@@ -1964,9 +1985,11 @@
   };
   var BEST = { SortBy: "CommunityRating,SortName", SortOrder: "Descending" };
 
+  function libraryKey(where) { return window.ApiClient.serverId() + window.ApiClient.getCurrentUserId() + where.library; }
+
   function library(where) {
     var api = window.ApiClient, user = api.getCurrentUserId();
-    var key = api.serverId() + user + where.library, old = kept[key];
+    var key = libraryKey(where), old = kept[key];
     if (old && Date.now() - old.at < KEEP) return old.answer;
     var answer = Promise.all([
       ask(where, Object.assign({ Limit: LATEST }, ORDER[where.type])),
@@ -2052,6 +2075,16 @@
     });
   }, { rootMargin: "500px 0px" }) : null;
 
+  // Which arrows a row needs. Every row is measured before any is changed: one after the other,
+  // the browser would lay out the whole page again for each of them.
+  function ends(lines) {
+    lines.map(function (line) { return [line, line.scrollWidth - line.clientWidth, line.scrollLeft]; })
+      .forEach(function (found) { found[0].abyssEnds(found[1], found[2]); });
+  }
+  var sizes = typeof ResizeObserver === "function" ? new ResizeObserver(function (entries) {
+    ends(entries.map(function (entry) { return entry.target; }));
+  }) : null;
+
   // The same marks as Jellyfin's cards: its styles, abyss.css and the larger card rely on them
   function drawCard(item, shape) {
     var wide = shape === "overflowBackdrop", data = item.UserData || {};
@@ -2118,14 +2151,13 @@
       button.addEventListener("click", function () { line.scrollBy({ left: side[2] * line.clientWidth * 0.85, behavior: "smooth" }); });
       return button;
     });
-    function ends() {
-      var room = line.scrollWidth - line.clientWidth;
+    line.abyssEnds = function (room, at) {
       arrows.hidden = room < 8;
-      buttons[0].disabled = line.scrollLeft < 8;
-      buttons[1].disabled = line.scrollLeft > room - 8;
-    }
-    line.addEventListener("scroll", ends, { passive: true });
-    if (typeof ResizeObserver === "function") new ResizeObserver(ends).observe(line);
+      buttons[0].disabled = at < 8;
+      buttons[1].disabled = at > room - 8;
+    };
+    line.addEventListener("scroll", function () { ends([line]); }, { passive: true });
+    if (sizes) sizes.observe(line);
     section.appendChild(line);
     if (watcher) watcher.observe(section);
     else section.querySelectorAll(".card[data-picture]").forEach(show);
@@ -2201,7 +2233,23 @@
   document.addEventListener("keydown", closeGenres);
   window.addEventListener("blur", closeGenres); // a click in the banner, which is a page of its own
 
-  function fill(host, where) {
+  // Under the banner, one or two rows are on screen. The others come one at a time, when the browser
+  // has nothing better to do: all at once, they would hold up the picture of the banner
+  var idle = typeof requestIdleCallback === "function"
+    ? function (run) { requestIdleCallback(run, { timeout: 200 }); }
+    : function (run) { setTimeout(run, 60); };
+
+  function drawRows(rows, draws, all) {
+    draws.splice(0, all ? draws.length : window.innerHeight > 1100 ? 2 : 1).forEach(function (draw) { rows.appendChild(draw()); });
+    function next() {
+      if (!rows.isConnected || !draws.length) return;
+      rows.appendChild(draws.shift()());
+      idle(next);
+    }
+    if (draws.length) idle(next);
+  }
+
+  function fill(host, where, whole) {
     return Promise.all([library(where), nextUp(where)]).then(function (found) {
       var data = found[0], groups = grouped(data.genres, language());
       if (!data.total) return false;
@@ -2218,19 +2266,30 @@
         });
       }
 
-      var page = arrange(where.type, data.latest, data.best, new Date().toDateString());
-      host.appendChild(drawBar(where, data.name, data));
-      var rows = el("div", "sections homeSectionsContainer");
+      var today = new Date().toDateString(), key = libraryKey(where), early = host.getAttribute("data-featured") || "";
+      var page = arrange(where.type, data.latest, data.best, today, early.split(","));
+      var chosen = early ? arrange(where.type, data.latest, data.best, today) : page;
+      remember(key, chosen.banner.map(function (item) { return item.Id; }), Date.now());
+      host.insertBefore(drawBar(where, data.name, data), host.firstChild);
+      var rows = el("div", "sections homeSectionsContainer"), draws = [];
       if (found[1].length) rows.appendChild(drawRow(where, text("nextup"), null, found[1], "overflowBackdrop", "ContinueWatchingNextUp"));
       page.rows.forEach(function (row) {
         var title = row.key === "new" ? text("new" + where.type) : row.key === "top" ? topTitle(where) : groups[row.key.slice(6)];
         // The server gave the genre with a title but not in its list: rare, and no page to open
-        rows.appendChild(drawRow(where, title && title.title || title || row.key.slice(6), title && row.key, row.items, "overflowPortrait"));
+        draws.push(function () { return drawRow(where, title && title.title || title || row.key.slice(6), title && row.key, row.items, "overflowPortrait"); });
       });
       if (page.small) rows.appendChild(drawRow(where, text("all" + where.type), "all", data.latest, "overflowPortrait"));
+      var featured = page.banner.map(function (item) { return item.Id; }).join(",");
+      // The titles remembered are all gone from the library: another banner takes the place
+      if (early && !early.split(",").some(function (id) { return featured.indexOf(id) >= 0; })) {
+        var frame = host.querySelector("iframe");
+        if (frame) frame.remove();
+        early = "";
+      }
+      if (featured && !early) host.setAttribute("data-featured", featured); // the banner comes from installSpotlight
+      if (!featured) { host.removeAttribute("data-featured"); host.classList.add("abyss-library-plain"); }
       host.appendChild(rows);
-      if (page.banner.length) host.setAttribute("data-featured", page.banner.map(function (item) { return item.Id; }).join(",")); // the banner comes from installSpotlight
-      else host.classList.add("abyss-library-plain");
+      drawRows(rows, draws, whole);
       return true;
     });
   }
@@ -2280,12 +2339,14 @@
     var samePage = shown && shown.host.parentNode === page;
     leave();
     var host = el("div", "abyss-library"), place = placeKey();
+    var early = where.view ? [] : remembered(libraryKey(where), Date.now());
+    if (early.length) host.setAttribute("data-featured", early.join(","));
     page.insertBefore(host, page.firstChild);
     // From the foot of a genre to another view: Jellyfin sees the same page and does not go up
     if (samePage && !places[place]) window.scrollTo(0, 0);
     root.classList.add("abyss-library-on");
     var current = shown = { key: key, host: host, place: null };
-    fill(host, where).then(function (done) {
+    fill(host, where, !!places[place]).then(function (done) {
       if (shown !== current) return;
       if (!done) { failed = location.hash; leave(); return; }
       host.classList.add("abyss-library-ready");

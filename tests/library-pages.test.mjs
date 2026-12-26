@@ -9,11 +9,12 @@ const banner = await readFile(new URL('../scripts/spotlight/spotlight.html', imp
 const source = loader.slice(loader.indexOf('\n// Library pages.'), loader.indexOf('\n// Home rows.'));
 
 // The block runs with just enough of a page; `inside` gives access to its functions
-const window = { addEventListener() {} };
-vm.runInNewContext(source.replace('  // ---- What the server knows ----', '  window.inside = { genreKeys, grouped, chance, arrange, read };\n'), {
+const stored = {};
+const window = { addEventListener() {}, localStorage: { getItem: key => stored[key] ?? null, setItem: (key, value) => { stored[key] = value; } } };
+vm.runInNewContext(source.replace('  // ---- What the server knows ----', '  window.inside = { genreKeys, grouped, chance, arrange, read, remembered, remember };\n'), {
   window, document: { documentElement: { lang: 'fr' }, addEventListener() {} }, navigator: {}, MutationObserver: class { observe() {} }, URLSearchParams, Math, Date, Promise, console
 });
-const { genreKeys, grouped, chance, arrange, read } = window.inside;
+const { genreKeys, grouped, chance, arrange, read, remembered, remember } = window.inside;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 const title = (name, more = {}) => ({ Id: name, Name: name, ProductionYear: 2020, CommunityRating: 6, Genres: [], BackdropImageTags: ['x'], UserData: {}, ...more });
@@ -88,4 +89,26 @@ test('the banner of a library shows the titles chosen for it', () => {
   assert.match(source, /setAttribute\("data-featured"/);
   assert.match(loader, /featured \? "&ids=" \+ featured : ""/);
   assert.match(banner, /if \(LIBRARY_IDS\.length\)/);
+});
+
+test('the banner is there before the library: its titles are remembered from one visit to the next', () => {
+  const day = 86400000, now = 1000 * day;
+  assert.deepEqual(plain(remembered('lib', now)), []);
+  remember('lib', ['a', 'b'], now);
+  assert.deepEqual(plain(remembered('lib', now + 2 * day)), ['a', 'b']);
+  assert.deepEqual(plain(remembered('other', now)), []);
+  assert.deepEqual(plain(remembered('lib', now + 8 * day)), []); // too old to be shown again
+  remember('other', ['c'], now + 8 * day);
+  assert.equal(JSON.parse(stored['abyss-banners']).lib, undefined); // and forgotten
+  stored['abyss-banners'] = 'broken';
+  assert.deepEqual(plain(remembered('lib', now)), []);
+});
+
+test('the rows leave out the titles of the banner that is already on screen', () => {
+  const latest = [...many(30, 'a', { Genres: ['Action'] }), ...many(60, 'c', { Genres: ['Comedy'] })];
+  const page = arrange('Movie', latest, [], 'today', ['c40', 'gone', 'c50']);
+  assert.deepEqual(plain(page.banner.map(item => item.Name)), ['c40', 'c50']);
+  const rows = page.rows.flatMap(row => row.items).map(item => item.Name);
+  assert.ok(!rows.includes('c40') && !rows.includes('c50'));
+  assert.equal(arrange('Movie', latest, [], 'today', ['gone']).banner.length, 6); // none left: chosen again
 });

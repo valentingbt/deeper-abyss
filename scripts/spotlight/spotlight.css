@@ -76,6 +76,11 @@ body {
 	opacity: 1;
 }
 
+/* The first title: nothing to fade out, the banner is waited for */
+.arriving :is(#backdrop, #content) {
+	transition-duration: 0.35s;
+}
+
 /* Why this title is here: its place in the Top 10, or that it is new */
 #why {
 	margin-bottom: 14px;
