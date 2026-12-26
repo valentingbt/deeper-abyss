@@ -48,6 +48,7 @@ manifest = [{
     "overview": "A dark, streaming-style theme for Jellyfin 12",
     "owner": "valentingbt",
     "category": "General",
+    "imageUrl": f"https://raw.githubusercontent.com/valentingbt/deeper-abyss/v{version}/docs/logo/plugin.png",
     "versions": [entry] + [v for v in versions if v["version"] != entry["version"]],
 }]
 (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

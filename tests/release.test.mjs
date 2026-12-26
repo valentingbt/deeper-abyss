@@ -60,3 +60,9 @@ test('the plugin has one identity, and one catalogue address', async () => {
   assert.ok(build.includes('/releases/latest/download/manifest.json'));
   assert.ok((await read('README.md')).includes('https://github.com/valentingbt/deeper-abyss/releases/latest/download/manifest.json'));
 });
+
+test('the catalogue shows the logo, from the tag of the release', async () => {
+  const build = await read('scripts/plugin/build.sh');
+  const path = build.match(/"imageUrl": f"https:\/\/raw\.githubusercontent\.com\/valentingbt\/deeper-abyss\/v\{version\}\/([^"]+)"/)[1];
+  await access(new URL(`../${path}`, import.meta.url));
+});

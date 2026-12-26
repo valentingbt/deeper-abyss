@@ -1,6 +1,11 @@
 <div align="center">
 
-# Deeper Abyss
+<h1>
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+<img src="docs/logo/logo-light.svg" alt="Deeper Abyss" width="420">
+</picture>
+</h1>
 
 A dark, streaming-style theme for Jellyfin 12, on desktop, phone and TV.<br>
 Based on [Abyss](https://github.com/AumGupta/abyss-jellyfin) by Om Gupta.
