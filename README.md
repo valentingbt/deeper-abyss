@@ -18,6 +18,8 @@ Based on [Abyss](https://github.com/AumGupta/abyss-jellyfin) by Om Gupta.
 
 > [!NOTE]
 > This is an unofficial, free project. It is not made or endorsed by the author of Abyss or by the Jellyfin team. Please report problems [here](https://github.com/valentingbt/deeper-abyss/issues), not to them.
+>
+> Most of what it adds to Abyss is written with an AI assistant. See [how it is made](#how-it-is-made).
 
 ## What it adds to Abyss
 
@@ -25,7 +27,7 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 **Home page.** The banner takes turns between the Top 10 (with the optional plugins below), what is new and what you have not seen yet, and says why each title is there. On a computer it fills the window, with the first row over its foot. Stop the mouse on a poster and a larger card opens over it, with Play, Favorite, Watched and More info. Titles you have started show their logo and the time left.
 
-<img src="docs/screenshots/hover.webp" alt="A larger card open over a poster, with Play, Favorite, Watched and More info" width="100%">
+<img src="docs/screenshots/hover.webp" alt="Animation: the mouse stops on a poster, a larger card opens with Play, Favorite, Watched and More info, then the page of the film" width="100%">
 
 **Libraries.** A film or series library opens like the home page: a banner with titles you have not seen, then rows with the latest, the best rated and each genre. Series start with the episodes to watch next. Genres are shown in your language, and the same genre in two languages makes one row. "All movies" opens Jellyfin's own page, with its sorting and filters. On TVs and in the classic layout, libraries keep Jellyfin's page.
 
@@ -59,7 +61,10 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 ## Install
 
-You need Jellyfin 12 and an administrator account. It works the same way on Windows, Linux, macOS and Docker.
+You need Jellyfin 12 and an administrator account.
+
+> [!IMPORTANT]
+> The theme shows in browsers and in the apps that display Jellyfin's web pages. **Swiftfin, the Android TV app and the Samsung TV app do not show it.** See [compatibility](#compatibility).
 
 1. In **Dashboard > Plugins**, open the repositories and add this one:
 
@@ -118,17 +123,38 @@ For anything else, add your changes in **Dashboard > Branding > Custom CSS**, af
 | Jellyfin 12.4 | Tested |
 | Jellyfin 12.0 to 12.3 | Should work, not tested |
 | Jellyfin 10.11 and earlier | Not supported. Use [Abyss](https://github.com/AumGupta/abyss-jellyfin) |
+| Chrome, on a computer and at phone size | Tested |
+| Firefox, on a computer and at phone size | Tested |
+| Safari, iPhone and iPad | Tested with Safari's engine, not on a real device |
+| TVs that show Jellyfin's web pages | Tested with the TV layout in Chrome, not on a real TV |
+| Swiftfin, the Android TV app | Not possible: they have their own interface |
+| Samsung TV app | Not possible with the plugin: the app carries its own copy of the web pages |
+| Server on Linux | Tested |
+| Server on Docker, Windows or macOS | Should work the same way, not tested |
 
-It is tested in Chrome with the desktop, phone and TV layouts. It applies to the browser and to apps that display Jellyfin's web pages. Apps with their own interface, such as Swiftfin or the Android TV app, ignore custom themes. The Samsung TV app carries its own copy of the web pages, so the plugin does not reach it.
+If you use it on something that is not tested here, [tell us how it went](https://github.com/valentingbt/deeper-abyss/issues), even if all is well.
 
 The Dark theme is required. The administration dashboard is not restyled.
 
+## Privacy
+
+Nothing is measured or collected. With the plugin, the theme comes from your own server, fonts included: it asks nothing from any other. Only Jellyfin itself contacts GitHub, to look for new versions and show the logo in its list of plugins.
+
+Without the plugin, browsers get the theme and its fonts from jsDelivr, and the home page of administrators asks GitHub if there is a new version.
+
+## How it is made
+
+Most of what Deeper Abyss adds to Abyss is written with an AI assistant, Claude Code. I decide what the theme does and how it looks, and I use it on my own server. Before each release, automatic tests run and the pages are checked in real browsers.
+
+You can read all the code here. If something is wrong, please [open an issue](https://github.com/valentingbt/deeper-abyss/issues).
+
 ## Thanks
 
-- [Om Gupta](https://github.com/AumGupta), author of [Abyss](https://github.com/AumGupta/abyss-jellyfin), and its contributors. Most of the code here is theirs. If you like this theme, [give Abyss a star or support its author](https://github.com/AumGupta/abyss-jellyfin).
+- [Om Gupta](https://github.com/AumGupta), author of [Abyss](https://github.com/AumGupta/abyss-jellyfin), and its contributors. This theme is built on their work, and a large part of the code is theirs. If you like this theme, [give Abyss a star or support its author](https://github.com/AumGupta/abyss-jellyfin).
 - The [Jellyfin](https://jellyfin.org) team.
 - [Blender Studio](https://studio.blender.org), whose open films appear in the screenshots: see the [image credits](docs/screenshots/CREDITS.md).
+- The [Google Sans](https://github.com/googlefonts/googlesans) and [Material Icons](https://github.com/google/material-design-icons) fonts, under their own licenses, in the [fonts](fonts) folder.
 
 ## License
 
-[MIT](LICENSE), like Abyss.
+[MIT](LICENSE), like Abyss. The fonts keep their own: [SIL OFL 1.1](fonts/google-sans-OFL.txt) for Google Sans, [Apache 2.0](fonts/material-icons-LICENSE.txt) for Material Icons.
