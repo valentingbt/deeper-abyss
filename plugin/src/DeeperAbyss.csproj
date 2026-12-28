@@ -24,6 +24,7 @@
     <EmbeddedResource Include="settings.html" LogicalName="settings.html" />
     <EmbeddedResource Include="../../abyss.css" LogicalName="abyss.css" />
     <EmbeddedResource Include="../../styles/abyss-*.css" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../fonts/*.css;../../fonts/*.woff2" LogicalName="fonts/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../scripts/spotlight/spotlight.html" LogicalName="spotlight.html" />
     <EmbeddedResource Include="../../scripts/spotlight/spotlight.css" LogicalName="spotlight.css" />
     <EmbeddedResource Include="../../scripts/spotlight/spotlight-loader.js" LogicalName="spotlight-loader.js" />

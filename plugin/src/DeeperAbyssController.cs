@@ -26,6 +26,21 @@ public class DeeperAbyssController(IPluginManager plugins) : ControllerBase
             ? Send(ThemeFiles.Read(name), type, v == Plugin.ShortVersion ? "public, max-age=31536000, immutable" : "no-cache")
             : NotFound();
 
+    /// <summary>The fonts, so that no page has to ask another server for them. A changed font gets a new name.</summary>
+    [HttpGet("fonts/{name}")]
+    [AllowAnonymous]
+    public ActionResult Font(string name)
+    {
+        if (!ThemeFiles.Fonts.Contains(name))
+        {
+            return NotFound();
+        }
+
+        var isFont = name.EndsWith(".woff2", StringComparison.Ordinal);
+        Response.Headers.CacheControl = isFont ? "public, max-age=31536000, immutable" : "no-cache";
+        return File(ThemeFiles.OpenFont(name), isFont ? "font/woff2" : "text/css; charset=utf-8");
+    }
+
     /// <summary>The version that waits for a restart of Jellyfin, if there is one.</summary>
     [HttpGet("Update")]
     [Authorize(Policy = "RequiresElevation")]

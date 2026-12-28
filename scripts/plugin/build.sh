@@ -30,6 +30,9 @@ build, out, version, repo = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 archive = out / f"deeper-abyss-{version}.zip"
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as handle:
     handle.write(build / "dll" / "Jellyfin.Plugin.DeeperAbyss.dll", "Jellyfin.Plugin.DeeperAbyss.dll")
+    # The licences of the fonts travel with them
+    for licence in ("google-sans-OFL.txt", "material-icons-LICENSE.txt"):
+        handle.write(pathlib.Path("fonts") / licence, licence)
 
 known = json.loads((build / "manifest.json").read_text(encoding="utf-8"))
 versions = known[0]["versions"] if known else []

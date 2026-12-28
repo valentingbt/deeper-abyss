@@ -39,6 +39,20 @@ test('nothing is downloaded from the original project', async () => {
   }
 });
 
+test('nothing is loaded from another server than the one of the theme', async () => {
+  const styles = ['abyss.css', 'styles/abyss-je.css', 'styles/abyss-mbe.css', 'styles/abyss-lite.css', 'scripts/spotlight/spotlight.css', 'fonts/google-sans.css'];
+  for (const path of styles) assert.doesNotMatch(await read(path), /(?:url\(|@import)\s*['"]?(?:https?:)?\/\//, path);
+  const page = await read('scripts/spotlight/spotlight.html');
+  assert.doesNotMatch(page, /<(?:link|script|img)[^>]*(?:href|src)="(?:https?:)?\/\//);
+  assert.doesNotMatch(page, /fonts\.g(?:oogleapis|static)\.com/);
+});
+
+test('every font has its file and its licence', async () => {
+  const names = [...(await read('fonts/google-sans.css')).matchAll(/url\('([^']+)'\)/g)].map(match => match[1]);
+  assert.ok(names.length > 5);
+  for (const name of [...names, 'material-icons-round.woff2', 'google-sans-OFL.txt', 'material-icons-LICENSE.txt']) await access(new URL(`../fonts/${name}`, import.meta.url));
+});
+
 test('local files linked from the guides exist', async () => {
   for (const path of ['README.md', 'SETUP.md']) {
     const text = await read(path);

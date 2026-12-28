@@ -118,5 +118,14 @@ public class ThemeFilesTests
     }
 
     [Fact]
+    public void Every_font_the_theme_asks_for_is_in_the_plugin()
+    {
+        using var reader = new StreamReader(ThemeFiles.OpenFont("google-sans.css"));
+        var asked = System.Text.RegularExpressions.Regex.Matches(reader.ReadToEnd(), @"url\('([^']+)'\)").Select(m => m.Groups[1].Value)
+            .Concat(System.Text.RegularExpressions.Regex.Matches(Plain, @"url\('fonts/([^']+)'\)").Select(m => m.Groups[1].Value));
+        Assert.Equal(ThemeFiles.Fonts.Order(), asked.Distinct().Order());
+    }
+
+    [Fact]
     public void Every_file_of_the_page_is_in_the_plugin() => Assert.All(ThemeFiles.Ui.Keys, name => Assert.NotEmpty(ThemeFiles.Read(name)));
 }
