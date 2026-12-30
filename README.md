@@ -45,6 +45,8 @@ Abyss gives Jellyfin its dark look, its glass surfaces and its home banner. Deep
 
 <img src="docs/screenshots/settings.webp" alt="Playback settings with the unsaved changes bar" width="100%">
 
+**Sign-in page.** The name of your server and the form stand in front of Jellyfin's wall of posters. A TV shows a QR code and a Quick Connect code at once, so nobody types a password with a remote. For the posters, turn on the splash screen in **Dashboard > Branding**.
+
 **Phone and TV.** Both have their own layouts, and the TV one works with a remote.
 
 <img src="docs/screenshots/phone.webp" alt="Home, rows, film and episodes on a phone" width="100%">

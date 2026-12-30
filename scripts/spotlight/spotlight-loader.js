@@ -3056,3 +3056,419 @@
   });
   ["hashchange", "popstate", "resize", "blur"].forEach(function (type) { window.addEventListener(type, close); });
 })();
+// Sign-in page. The name of the server is written above the form, and a TV offers the code of Quick
+// Connect at once, with a QR code: typing a password with a remote is the last thing anyone wants.
+// The phone opens Jellyfin's own page with the code filled in, and its user still has to approve.
+// Everything Jellyfin puts on the page stays there; abyss.css does the rest. Without the theme, or
+// without Quick Connect on the server, a TV keeps the form alone.
+(function () {
+  "use strict";
+
+  var ASK = 5000; // between two questions to the server, as Jellyfin does
+  var GIVE_UP = 30 * 60000; // a TV left on this page does not ask for codes all night
+  var TEXT = {
+    en: { button: "Sign in with a code", phone: "With a phone", scan: "Scan this code, then confirm.", or: "Or, on a device already signed in, open “Quick Connect” and enter:", only: "On a device already signed in, open “Quick Connect” and enter:", remote: "With the remote", again: "Show a new code", qr: "QR code to sign in" },
+    fr: { button: "Se connecter avec un code", phone: "Avec un téléphone", scan: "Scanner ce code, puis confirmer.", or: "Ou, sur un appareil déjà connecté, ouvrir «\u00a0Connexion rapide\u00a0» et saisir\u00a0:", only: "Sur un appareil déjà connecté, ouvrir «\u00a0Connexion rapide\u00a0» et saisir\u00a0:", remote: "Avec la télécommande", again: "Afficher un nouveau code", qr: "QR code de connexion" },
+    es: { button: "Iniciar sesión con un código", phone: "Con un teléfono", scan: "Escanear este código y confirmar.", or: "O, en un dispositivo con la sesión iniciada, abrir «Conexión rápida» e introducir:", only: "En un dispositivo con la sesión iniciada, abrir «Conexión rápida» e introducir:", remote: "Con el mando", again: "Mostrar otro código", qr: "Código QR para iniciar sesión" },
+    de: { button: "Mit einem Code anmelden", phone: "Mit einem Handy", scan: "Diesen Code scannen und bestätigen.", or: "Oder auf einem angemeldeten Gerät „Quick Connect“ öffnen und eingeben:", only: "Auf einem angemeldeten Gerät „Quick Connect“ öffnen und eingeben:", remote: "Mit der Fernbedienung", again: "Neuen Code anzeigen", qr: "QR-Code zum Anmelden" },
+  };
+
+  // ---- QR code ----
+  // Text as bytes, error correction M, versions 1 to 10: up to 213 bytes, enough for an address.
+  var ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26]; // correction bytes of a block, by version
+  var BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+
+  // How many bytes a version holds, correction included
+  function capacity(version) {
+    var bits = (16 * version + 128) * version + 64;
+    if (version > 1) {
+      var marks = Math.floor(version / 7) + 2;
+      bits -= (25 * marks - 10) * marks - 55;
+      if (version > 6) bits -= 36;
+    }
+    return Math.floor(bits / 8);
+  }
+
+  function times(a, b) {
+    var result = 0;
+    for (var bit = 7; bit >= 0; bit--) {
+      result = (result << 1) ^ ((result >>> 7) * 0x11d);
+      if ((b >>> bit) & 1) result ^= a;
+    }
+    return result;
+  }
+
+  function correction(data, degree) {
+    var divisor = [], root = 1, i, j;
+    for (i = 0; i < degree; i++) divisor.push(i === degree - 1 ? 1 : 0);
+    for (i = 0; i < degree; i++) {
+      for (j = 0; j < degree; j++) divisor[j] = times(divisor[j], root) ^ (j + 1 < degree ? divisor[j + 1] : 0);
+      root = times(root, 2);
+    }
+    var rest = divisor.map(function () { return 0; });
+    data.forEach(function (byte) {
+      var factor = byte ^ rest.shift();
+      rest.push(0);
+      divisor.forEach(function (value, index) { rest[index] ^= times(value, factor); });
+    });
+    return rest;
+  }
+
+  // The bytes in the order they are drawn: the blocks take turns, then their correction
+  function codewords(bytes, version) {
+    var total = capacity(version), count = BLOCKS[version], ecc = ECC[version], room = total - count * ecc;
+    var bits = [], data = [], i;
+    function put(value, length) { for (var bit = length - 1; bit >= 0; bit--) bits.push((value >>> bit) & 1); }
+    put(4, 4);
+    put(bytes.length, version < 10 ? 8 : 16);
+    bytes.forEach(function (byte) { put(byte, 8); });
+    put(0, Math.min(4, room * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    for (i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+    for (i = 0; data.length < room; i++) data.push(i % 2 ? 0x11 : 0xec);
+
+    var small = Math.floor(room / count), long = room % count, blocks = [], at = 0;
+    for (i = 0; i < count; i++) {
+      var size = small + (i >= count - long ? 1 : 0);
+      blocks.push(data.slice(at, at + size));
+      at += size;
+    }
+    var out = [];
+    for (i = 0; i <= small; i++) blocks.forEach(function (block) { if (i < block.length) out.push(block[i]); });
+    var ends = blocks.map(function (block) { return correction(block, ecc); });
+    for (i = 0; i < ecc; i++) ends.forEach(function (end) { out.push(end[i]); });
+    return out;
+  }
+
+  var MASKS = [
+    function (x, y) { return (x + y) % 2; },
+    function (x, y) { return y % 2; },
+    function (x) { return x % 3; },
+    function (x, y) { return (x + y) % 3; },
+    function (x, y) { return (Math.floor(x / 3) + Math.floor(y / 2)) % 2; },
+    function (x, y) { return (x * y) % 2 + (x * y) % 3; },
+    function (x, y) { return ((x * y) % 2 + (x * y) % 3) % 2; },
+    function (x, y) { return ((x + y) % 2 + (x * y) % 3) % 2; },
+  ];
+
+  // Long runs and squares of one colour make a code harder to read. Any mask can be read, this only picks a good one.
+  function untidy(grid) {
+    var size = grid.length, points = 0;
+    for (var a = 0; a < size; a++) {
+      var row = 0, column = 0;
+      for (var b = 0; b < size; b++) {
+        row = b && grid[a][b] === grid[a][b - 1] ? row + 1 : 1;
+        column = b && grid[b][a] === grid[b - 1][a] ? column + 1 : 1;
+        points += (row === 5 ? 3 : row > 5 ? 1 : 0) + (column === 5 ? 3 : column > 5 ? 1 : 0);
+        if (a && b && grid[a][b] === grid[a - 1][b] && grid[a][b] === grid[a][b - 1] && grid[a][b] === grid[a - 1][b - 1]) points += 3;
+      }
+    }
+    return points;
+  }
+
+  // Rows of true (dark) and false. null when the text is too long.
+  function qrMatrix(text) {
+    var bytes = Array.prototype.slice.call(new TextEncoder().encode(text)), version = 1;
+    while (version <= 10 && bytes.length + (version < 10 ? 2 : 3) > capacity(version) - BLOCKS[version] * ECC[version]) version++;
+    if (version > 10) return null;
+
+    var size = 17 + 4 * version, grid = [], fixed = [], i, x, y;
+    for (y = 0; y < size; y++) {
+      grid.push([]);
+      fixed.push([]);
+      for (x = 0; x < size; x++) { grid[y].push(false); fixed[y].push(false); }
+    }
+    function set(px, py, dark) {
+      if (px < 0 || py < 0 || px >= size || py >= size) return;
+      grid[py][px] = !!dark;
+      fixed[py][px] = true;
+    }
+    function mark(cx, cy, reach) {
+      for (var dy = -reach; dy <= reach; dy++) for (var dx = -reach; dx <= reach; dx++) {
+        var ring = Math.max(Math.abs(dx), Math.abs(dy));
+        set(cx + dx, cy + dy, reach === 4 ? ring !== 2 && ring !== 4 : ring !== 1);
+      }
+    }
+    // The mask in use, protected by its own correction, written twice
+    function format(mask) {
+      var rest = mask; // 00, for the correction M, then the mask
+      for (var n = 0; n < 10; n++) rest = (rest << 1) ^ ((rest >>> 9) * 0x537);
+      var bits = ((mask << 10) | rest) ^ 0x5412;
+      function bit(n) { return (bits >>> n) & 1; }
+      for (n = 0; n < 6; n++) set(8, n, bit(n));
+      set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+      for (n = 9; n < 15; n++) set(14 - n, 8, bit(n));
+      for (n = 0; n < 8; n++) set(size - 1 - n, 8, bit(n));
+      for (n = 8; n < 15; n++) set(8, size - 15 + n, bit(n));
+      set(8, size - 8, true);
+    }
+
+    for (i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    mark(3, 3, 4); mark(size - 4, 3, 4); mark(3, size - 4, 4);
+    if (version > 1) {
+      var places = version < 7 ? [6, size - 7] : [6, (size - 1) / 2, size - 7];
+      places.forEach(function (cx, a) {
+        places.forEach(function (cy, b) {
+          var last = places.length - 1;
+          if (!(a === 0 && b === 0) && !(a === 0 && b === last) && !(a === last && b === 0)) mark(cx, cy, 2);
+        });
+      });
+    }
+    if (version > 6) {
+      var rest = version;
+      for (i = 0; i < 12; i++) rest = (rest << 1) ^ ((rest >>> 11) * 0x1f25);
+      for (i = 0; i < 18; i++) {
+        var dark = (((version << 12) | rest) >>> i) & 1, far = size - 11 + i % 3, near = Math.floor(i / 3);
+        set(far, near, dark);
+        set(near, far, dark);
+      }
+    }
+    format(0);
+
+    var words = codewords(bytes, version), at = 0;
+    for (var right = size - 1; right > 0; right -= 2) {
+      if (right === 6) right = 5; // the dotted line
+      for (var step = 0; step < size; step++) for (var side = 0; side < 2; side++) {
+        x = right - side;
+        y = ((right + 1) & 2) === 0 ? size - 1 - step : step;
+        if (!fixed[y][x] && at < words.length * 8) {
+          grid[y][x] = !!((words[at >>> 3] >>> (7 - (at & 7))) & 1);
+          at++;
+        }
+      }
+    }
+
+    function flip(mask) {
+      for (var fy = 0; fy < size; fy++) for (var fx = 0; fx < size; fx++) {
+        if (!fixed[fy][fx] && MASKS[mask](fx, fy) === 0) grid[fy][fx] = !grid[fy][fx];
+      }
+    }
+    var best = 0, least = Infinity;
+    for (i = 0; i < 8; i++) {
+      flip(i);
+      format(i);
+      var points = untidy(grid);
+      if (points < least) { least = points; best = i; }
+      flip(i);
+    }
+    flip(best);
+    format(best);
+    return grid;
+  }
+
+  // ---- The code ----
+
+  function spaced(code) {
+    return code.length === 6 ? code.slice(0, 3) + " " + code.slice(3) : code;
+  }
+
+  // The page of Jellyfin where the code is approved. null when only this device can open the address.
+  function phoneAddress(server, code) {
+    if (!/^https?:\/\//i.test(server) || /^https?:\/\/(localhost|127\.|\[::1\])/i.test(server)) return null;
+    return server.replace(/\/+$/, "") + "/web/#/quickconnect?code=" + encodeURIComponent(code);
+  }
+
+  // Asks for a code, waits for its approval, and takes another one when it has expired.
+  // here(): the page is still the one that asked. tell: code(text), done(result), pause(), lost().
+  function follow(api, here, tell) {
+    var began = Date.now();
+
+    function renew() {
+      if (!here()) return;
+      if (Date.now() - began > GIVE_UP) { tell.pause(); return; }
+      api.ajax({ type: "POST", url: api.getUrl("/QuickConnect/Initiate") }, true).then(function (response) {
+        return response.json();
+      }).then(function (answer) {
+        if (!here()) return;
+        if (!answer.Code || !answer.Secret) throw new Error("no code");
+        tell.code(answer.Code);
+        wait(answer.Secret);
+      }).catch(function () {
+        if (here()) tell.lost();
+      });
+    }
+
+    function wait(secret) {
+      setTimeout(function () {
+        if (!here()) return;
+        if (Date.now() - began > GIVE_UP) { tell.pause(); return; }
+        if (document.hidden) { wait(secret); return; }
+        api.getJSON(api.getUrl("/QuickConnect/Connect?Secret=" + encodeURIComponent(secret))).then(function (state) {
+          if (!here()) return;
+          if (!state.Authenticated) { wait(secret); return; }
+          api.quickConnect(secret).then(tell.done);
+        }, function (error) {
+          if (error && error.status) renew(); // the server does not know this code any more
+          else wait(secret); // the network was away for a moment
+        });
+      }, ASK);
+    }
+
+    renew();
+  }
+
+  // ---- The page ----
+
+  var run = 0;
+
+  function text(key) {
+    var lang = (document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    return (TEXT[lang] || TEXT.en)[key];
+  }
+
+  function el(tag, cls, content) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (content != null) node.textContent = content;
+    return node;
+  }
+
+  function serverId() {
+    var match = /[?&]serverid=([0-9a-f]+)/i.exec(location.hash);
+    return match ? match[1] : null;
+  }
+
+  // Jellyfin keeps the name of the servers it knows: the page has it at once
+  function knownName() {
+    try {
+      var id = serverId(), servers = JSON.parse(localStorage.getItem("jellyfin_credentials")).Servers;
+      var server = servers.filter(function (one) { return !id || one.Id === id; })[0];
+      return (server && server.Name) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function drawing(matrix) {
+    var ns = "http://www.w3.org/2000/svg", edge = 4, size = matrix.length + 2 * edge, path = "";
+    matrix.forEach(function (row, y) {
+      row.forEach(function (dark, x) { if (dark) path += "M" + (x + edge) + " " + (y + edge) + "h1v1h-1z"; });
+    });
+    var svg = document.createElementNS(ns, "svg"), shape = document.createElementNS(ns, "path");
+    svg.setAttribute("viewBox", "0 0 " + size + " " + size);
+    svg.setAttribute("shape-rendering", "crispEdges");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", text("qr"));
+    svg.setAttribute("class", "abyss-login-qr");
+    shape.setAttribute("d", path);
+    svg.appendChild(shape);
+    return svg;
+  }
+
+  // Where Jellyfin was going before it asked who is there
+  function target() {
+    var match = /[?&]url=([^&]+)/.exec(location.hash);
+    try {
+      var url = match ? decodeURIComponent(match[1]) : "";
+      return url.charAt(0) === "/" ? url : "/home";
+    } catch (e) {
+      return "/home";
+    }
+  }
+
+  function enter(api, result) {
+    var jellyfin = window.Dashboard;
+    if (jellyfin && jellyfin.onServerChanged && jellyfin.navigate) {
+      jellyfin.onServerChanged(result.User.Id, result.AccessToken, api);
+      jellyfin.navigate(target());
+    } else {
+      location.hash = target();
+      location.reload();
+    }
+  }
+
+  function offerCode(page, box, api, here) {
+    var block = el("div", "abyss-login-code");
+    var remote = el("h2", "abyss-login-remote", text("remote"));
+
+    function leave() {
+      block.remove();
+      remote.remove();
+      page.classList.remove("abyss-login-with-code");
+    }
+
+    follow(api, here, {
+      code: function (code) {
+        var address = phoneAddress(api.serverAddress(), code), matrix = address && qrMatrix(address);
+        var words = el("div", "abyss-login-words");
+        words.appendChild(el("h2", null, text("phone")));
+        if (matrix) words.appendChild(el("p", null, text("scan")));
+        words.appendChild(el("p", matrix ? "abyss-login-or" : null, text(matrix ? "or" : "only")));
+        words.appendChild(el("strong", null, spaced(code)));
+        block.textContent = "";
+        if (matrix) block.appendChild(drawing(matrix));
+        block.appendChild(words);
+        if (!block.isConnected) {
+          var form = box.querySelector(".manualLoginForm");
+          box.insertBefore(block, form);
+          box.insertBefore(remote, form);
+          page.classList.add("abyss-login-with-code");
+        }
+      },
+      done: function (result) { enter(api, result); },
+      pause: function () {
+        var again = el("button", "raised emby-button show-focus", text("again"));
+        again.type = "button";
+        again.addEventListener("click", function () {
+          leave();
+          prepare(page);
+        });
+        block.textContent = "";
+        block.appendChild(again);
+      },
+      lost: leave,
+    });
+  }
+
+  function prepare(page) {
+    var token = ++run;
+    var box = page.querySelector(".manualLoginForm") && page.querySelector(".manualLoginForm").parentElement;
+    if (!box) return;
+    function here() { return token === run && page.isConnected && !page.classList.contains("hide"); }
+
+    Array.prototype.forEach.call(box.querySelectorAll(".abyss-login-code, .abyss-login-remote"), function (old) { old.remove(); });
+    page.classList.remove("abyss-login-with-code");
+    page.classList.add("abyss-login");
+
+    var name = box.querySelector(".abyss-login-name");
+    if (!name) {
+      name = el("div", "abyss-login-name");
+      box.insertBefore(name, box.firstChild);
+    }
+    name.textContent = knownName();
+
+    // The name of each field lies in it, and moves up once something is typed
+    Array.prototype.forEach.call(box.querySelectorAll(".manualLoginForm .emby-input, .manualLoginForm input[is='emby-input']"), function (input) {
+      input.setAttribute("placeholder", " ");
+    });
+    var quick = box.querySelector(".btnQuick span");
+    if (quick) quick.textContent = text("button");
+
+    var api = window.ApiClient;
+    if (!api || !api.getQuickConnect) return;
+    if (!name.textContent) {
+      api.getPublicSystemInfo().then(function (info) {
+        if (here()) name.textContent = info.ServerName || "";
+      }).catch(function () { /* the page does without */ });
+    }
+
+    // The theme may still be loading: its mark says that the block will be styled
+    (function themed(attempt) {
+      if (!here() || !document.documentElement.classList.contains("layout-tv")) return;
+      if (getComputedStyle(page).getPropertyValue("--abyss-login").trim() !== "1") {
+        if (attempt < 20) setTimeout(themed, 500, attempt + 1);
+        return;
+      }
+      api.getQuickConnect("Enabled").then(function (enabled) {
+        if (enabled === true && here()) offerCode(page, box, api, here);
+      }).catch(function () { /* the form alone */ });
+    })(0);
+  }
+
+  document.addEventListener("viewshow", function (event) {
+    if (event.target && event.target.id === "loginPage") prepare(event.target);
+    else run++;
+  });
+  var shown = document.querySelector("#loginPage:not(.hide)");
+  if (shown) prepare(shown);
+})();

@@ -3141,38 +3141,315 @@ body:has(#videoOsdPage) .skinHeader .MuiTypography-root.MuiTypography-body1 {
 
 /* 11. LOGIN PAGE */
 
+/* Jellyfin's wall of posters stays behind, in the shade; the name of the server and the form
+   come forward, without a box. The script adds the name, and on a TV the code of Quick Connect:
+   what depends on it starts with .abyss-login. */
 #loginPage {
-    background-size: cover !important;
+    --abyss-login: 1;
+    --abyss-login-field: rgba(255, 255, 255, 0.12);
+    background: none !important;
+}
+
+#loginPage:not(.hide) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 2em 0 !important;
+    box-sizing: border-box;
+}
+
+#loginPage::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 48% 75% at 50% 50%, rgba(0, 0, 0, 0.93) 0, rgba(0, 0, 0, 0.86) 45%, rgba(0, 0, 0, 0.52) 100%);
+    pointer-events: none;
+}
+
+#loginPage > div {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    margin: auto;
+    padding-bottom: 0 !important;
+}
+
+/* The logo of Jellyfin only leads back here, and the bar leaves its height to the page */
+html:has(#loginPage:not(.hide)) .MuiAppBar-root a[href="#/"],
+html:has(#loginPage:not(.hide)) .MuiAppBar-root::after {
+    display: none !important;
+}
+
+html:has(#loginPage:not(.hide)) .MuiAppBar-root + div[aria-hidden="true"] {
+    height: 0 !important;
+}
+
+.abyss-login-name {
+    margin: 0 0 0.5em;
+    color: #fff;
+    font-size: clamp(2.6em, 7vw, 5em);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.abyss-login-name:empty {
+    display: none;
 }
 
 #loginPage .readOnlyContent,
 #loginPage form {
-    max-width: 22em;
+    width: 100%;
+    max-width: 21em;
 }
 
-#loginPage h1 {
+#loginPage form h1 {
     display: none;
 }
 
-#loginPage .padded-left.padded-right.padded-bottom-page {
-    margin-top: 8em;
+#loginPage .visualLoginForm h1 {
+    margin: 0 0 1em !important;
+    font-size: 1.5em;
+    font-weight: 600;
 }
 
-#loginPage .raised.cancel.block.btnForgotPassword.emby-button {
-    margin-top: 0.8em;
-    background: rgba(var(--abyss-accent), 0.0) !important;
+#loginPage .manualLoginForm {
+    padding: 0;
 }
 
-#loginPage .raised.cancel.block.btnForgotPassword.emby-button:hover {
-    color: rgb(var(--abyss-accent)) !important;
+/* Fields: their name lies inside, and moves up once something is typed */
+#loginPage .inputContainer {
+    position: relative;
+    margin: 0 0 0.9em;
 }
 
-.manualLoginForm {
-    border-radius: 24px;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    border: solid 1px rgba(245, 245, 247, 0.2) !important;
-    padding: 24px 12px 7px;
-    margin-bottom: 24px;
+#loginPage .inputContainer .emby-input {
+    height: 3.3em;
+    padding: 0 1em;
+    border: 0 !important;
+    border-radius: var(--abyss-radius);
+    background: var(--abyss-login-field) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+    color: #fff;
+}
+
+#loginPage .inputContainer .emby-input:focus {
+    box-shadow: inset 0 0 0 2px rgb(var(--abyss-accent)) !important;
+}
+
+/* Chrome paints the fields it fills in its own colour */
+#loginPage .inputContainer .emby-input:-webkit-autofill {
+    -webkit-text-fill-color: #fff;
+    caret-color: #fff;
+    transition: background-color 99999s 99999s;
+}
+
+#loginPage .inputContainer .inputLabel {
+    color: rgba(255, 255, 255, 0.72) !important;
+}
+
+#loginPage.abyss-login .inputContainer .inputLabel {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 1.1em;
+    margin: 0;
+    transform: translateY(-50%);
+    transform-origin: 0 50%;
+    transition: transform 0.15s var(--abyss-ease-snappy);
+    pointer-events: none;
+}
+
+#loginPage.abyss-login .inputContainer .emby-input:not(:placeholder-shown) {
+    padding-top: 1.25em;
+}
+
+#loginPage.abyss-login .inputContainer:has(.emby-input:not(:placeholder-shown)) .inputLabel {
+    transform: translateY(-1.5em) scale(0.75);
+}
+
+/* Apart: a browser that does not know this state would drop the rule above with it */
+#loginPage.abyss-login .inputContainer .emby-input:-webkit-autofill {
+    padding-top: 1.25em;
+}
+
+#loginPage.abyss-login .inputContainer:has(.emby-input:-webkit-autofill) .inputLabel {
+    transform: translateY(-1.5em) scale(0.75);
+}
+
+#loginPage .checkboxContainer {
+    height: auto;
+    min-height: 1.9em;
+    margin: 0 0 1.1em;
+}
+
+#loginPage .checkboxOutline {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+/* Buttons: one that stands out, the others behind */
+#loginPage .raised {
+    min-height: 3.3em;
+    margin: 0 0 0.9em;
+    border: 0 !important;
+    border-radius: var(--abyss-radius);
+    background: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    font-weight: 600;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+#loginPage .raised:hover {
+    background: rgba(255, 255, 255, 0.22) !important;
+}
+
+#loginPage .raised.button-submit {
+    position: static;
+    margin: 0 0 0.9em !important;
+    background: rgb(var(--abyss-accent)) !important;
+    color: #0c0c0d !important;
+}
+
+#loginPage .raised.button-submit:hover {
+    background: rgba(var(--abyss-accent), 0.85) !important;
+}
+
+#loginPage .raised:focus-visible,
+.layout-tv #loginPage .raised:focus {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
+#loginPage .raised.btnForgotPassword {
+    min-height: 2.4em;
+    background: none !important;
+    color: rgba(255, 255, 255, 0.72) !important;
+    font-weight: 400;
+}
+
+#loginPage .raised.btnForgotPassword:hover {
+    color: #fff !important;
+    text-decoration: underline;
+}
+
+#loginPage .readOnlyContent {
+    margin: 0 auto !important;
+}
+
+#loginPage .loginDisclaimerContainer {
+    margin-top: 0.4em;
+}
+
+#loginPage .loginDisclaimer {
+    color: rgba(255, 255, 255, 0.72);
+    text-align: center;
+}
+
+/* On a TV: the code on the left, the remote on the right */
+.abyss-login-with-code::before {
+    background: radial-gradient(ellipse 66% 70% at 50% 50%, rgba(0, 0, 0, 0.94) 0, rgba(0, 0, 0, 0.88) 50%, rgba(0, 0, 0, 0.5) 100%) !important;
+}
+
+.abyss-login-with-code > div {
+    display: grid;
+    grid-template-columns: auto 17em;
+    grid-template-rows: auto auto auto auto auto;
+    justify-content: center;
+}
+
+.abyss-login-with-code .abyss-login-name {
+    grid-column: 1 / -1;
+}
+
+.abyss-login-with-code > div > :not(.abyss-login-name, .abyss-login-code) {
+    grid-column: 2;
+    max-width: none;
+}
+
+/* The accounts the server shows */
+#loginPage #divUsers {
+    margin-bottom: 0.5em;
+}
+
+#loginPage #divUsers .cardText {
+    text-align: center !important;
+}
+
+.abyss-login-with-code #divUsers .card {
+    width: 50% !important;
+}
+
+.abyss-login-with-code .visualLoginForm h1 {
+    display: none;
+}
+
+.abyss-login-with-code .btnQuick {
+    display: none; /* its code is already there */
+}
+
+.abyss-login-code {
+    grid-column: 1;
+    grid-row: 2 / 6;
+    display: flex;
+    align-items: center;
+    gap: 1.6em;
+    margin-right: 3em;
+    padding-right: 3em;
+    border-right: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.abyss-login-qr {
+    flex: none;
+    width: 11em;
+    height: 11em;
+    border-radius: var(--abyss-radius);
+    background: #fff;
+    fill: #000;
+}
+
+.abyss-login-words {
+    max-width: 17em;
+}
+
+.abyss-login-words h2,
+.abyss-login-remote {
+    margin: 0 0 0.35em;
+    color: #fff;
+    font-size: 1.15em;
+    font-weight: 600;
+}
+
+.abyss-login-remote {
+    margin-bottom: 0.9em;
+}
+
+.abyss-login-words p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.abyss-login-words .abyss-login-or {
+    margin-top: 1em;
+    font-size: 0.85em;
+}
+
+.abyss-login-words strong {
+    display: block;
+    color: #fff;
+    font-size: 2.5em;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.layout-mobile #loginPage::before {
+    background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.9) 30%, rgba(0, 0, 0, 0.9) 72%, rgba(0, 0, 0, 0.45));
 }
 
 
@@ -3785,7 +4062,6 @@ body:has(#videoOsdPage) .skinHeader .MuiTypography-root.MuiTypography-body1 {
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 
     html[data-theme="dark"] .MuiDialog-paper,
-    .manualLoginForm,
     .dialog,
     .iconOsd,
     .mainDrawer,

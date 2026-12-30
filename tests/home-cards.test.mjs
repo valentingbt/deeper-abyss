@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const loader = await readFile(new URL('../scripts/spotlight/spotlight-loader.js', import.meta.url), 'utf8');
 const css = await readFile(new URL('../abyss.css', import.meta.url), 'utf8');
 const banner = await readFile(new URL('../scripts/spotlight/spotlight.html', import.meta.url), 'utf8');
-const source = loader.slice(loader.indexOf('\n// Home cards.'));
+const source = loader.slice(loader.indexOf('\n// Home cards.'), loader.indexOf('\n// Sign-in page.'));
 
 // The block runs with just enough of a page; `inside` gives access to its functions
 function block(lists = []) {
