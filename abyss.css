@@ -3771,9 +3771,30 @@ html.layout-tv body .headerTabs.sectionTabs {
     height: 24px !important;
 }
 
+/* Seek preview: it grows upwards, so the slider under it stays visible */
 .layout-tv .chapterThumbContainer {
     transform: scale(1.5) !important;
-    top: -72px !important;
+    transform-origin: 50% 100%;
+}
+
+/* Centered text: at the very start of a film, the preview is partly off screen */
+.layout-tv .chapterThumbTextContainer {
+    left: 0;
+    right: 0;
+    text-align: center;
+}
+
+/* Lower and thinner control bar: it leaves room for two lines of subtitles */
+.layout-tv .videoOsdBottom {
+    margin-bottom: 16px !important;
+}
+
+.layout-tv .videoOsdBottom .osdControls {
+    padding: 8px 12px;
+}
+
+.layout-tv .videoOsdBottom .sliderContainer {
+    margin-top: 4px !important;
 }
 
 .emby-button.show-focus:focus,
