@@ -76,6 +76,270 @@
 })();
 // --- End of early theme ---
 
+// --- Older TVs ---
+// abyss.css relies on :has(), which the browsers of TVs sold before 2024 do not know (Chrome 105
+// is needed): they drop every rule that uses it, and the page falls apart. On those TVs the theme
+// is read again here, and each `.card:has(.bar)` becomes `.card[abyss-has-3]`; the marks are then
+// kept up to date as the page changes. Browsers that know :has() stop at the first line.
+(function () {
+  if (CSS.supports("selector(:has(a))")) return;
+
+  // The bracket that closes the one at `open`
+  function closing(css, open) {
+    for (var i = open, depth = 0; i < css.length; i++) {
+      if (css[i] === "(" || css[i] === "[") depth++;
+      else if ((css[i] === ")" || css[i] === "]") && !--depth) return i;
+    }
+    return css.length;
+  }
+
+  // Going back from `end`: where the text stops at one of `stops`, or at the bracket around it
+  function back(css, end, stops) {
+    for (var i = end - 1, depth = 0; i >= 0; i--) {
+      if (css[i] === ")" || css[i] === "]") depth++;
+      else if (css[i] === "(" || css[i] === "[") {
+        if (!depth) return i;
+        depth--;
+      } else if (!depth && stops.indexOf(css[i]) !== -1) return i;
+    }
+    return -1;
+  }
+
+  // What stands before the :has() at `end`: `.more` for `.a .more:not(:has(…))`
+  function subjectOf(css, end) {
+    var start = back(css, end, " \n\t>+~,{};");
+    var subject = css.slice(start + 1, end);
+    if (subject) return subject;
+    var around = back(css, end, "{};");
+    return css[around] === "(" ? subjectOf(css, css.slice(0, around).replace(/:[\w-]+$/, "").length) : "*";
+  }
+
+  function withoutHas(selector) {
+    for (var at; (at = selector.indexOf(":has(")) !== -1;) selector = selector.slice(0, at) + selector.slice(closing(selector, at + 4) + 1);
+    return selector;
+  }
+
+  // The whole selector before `end`, brackets around it included
+  function pathOf(css, end) {
+    var start = back(css, end, ",{};");
+    return (css[start] === "(" ? pathOf(css, start) : "") + css.slice(start + 1, end);
+  }
+
+  function partsOf(list) {
+    var parts = [];
+    for (var end = list.length; end >= 0;) {
+      var start = back(list, end, ",");
+      var part = list.slice(start + 1, end).trim();
+      var link = /^[>+~]/.test(part) ? part[0] : " ";
+      parts.unshift([link, link === " " ? part : part.slice(1).trim()]);
+      end = start;
+    }
+    return parts;
+  }
+
+  function translate(css, address) {
+    var watched = [], known = {}, out = "", done = 0;
+    css = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/url\(\s*(['"]?)(?![a-z]+:|[\/#])([^'")]+)\1\s*\)/gi, function (all, quote, path) {
+      return "url(" + quote + new URL(path, address).href + quote + ")";
+    });
+    for (var at; (at = css.indexOf(":has(", done)) !== -1;) {
+      var end = closing(css, at + 4);
+      var inside = css.slice(at + 5, end);
+      var path = pathOf(css, at);
+      var subject = withoutHas(subjectOf(css, at));
+      var mark = ":not(*)"; // never
+      // .abyss-details-ready is there as soon as this file is: what replaces it is not needed
+      if (!(/\.layout-(desktop|mobile)/.test(path) && !/\.layout-tv/.test(path)) && !/abyss-details-ready/.test(subject)) {
+        var key = subject + "|" + inside;
+        if (!(key in known)) {
+          known[key] = watched.length;
+          watched.push({ name: "abyss-has-" + known[key], subject: subject, parts: partsOf(inside) });
+        }
+        var weights = partsOf(inside).map(function (part) {
+          var names = part[1].replace(/:(?:not|is|where)\(/g, "(");
+          return { ids: (names.match(/#/g) || []).length, classes: (names.match(/[.\[:]/g) || []).length, tags: (names.match(/(^|[\s>+~(,])[a-z]/gi) || []).length };
+        }).sort(function (a, b) { return b.ids - a.ids || b.classes - a.classes || b.tags - a.tags; });
+        mark = "";
+        for (var i = 0; i < Math.max(1, weights[0].classes); i++) mark += "[abyss-has-" + known[key] + "]";
+        for (var j = 0; j < weights[0].ids; j++) mark += ":not(#_)";
+        for (var k = 0; k < weights[0].tags; k++) mark += ":not(_)";
+      }
+      out += css.slice(done, at) + mark;
+      done = end + 1;
+    }
+    return { css: out + css.slice(done), watched: watched };
+  }
+
+  // ---- On the page ----
+
+  var root = document.documentElement;
+  var themes = {}; // address -> { style, ready, watched }, or {} when there is nothing to translate
+  var next = 0;    // not before this time: a slow TV must keep up with the remote
+  var timer = 0;
+  var active = [];
+  var styles = true, content = true; // what has changed since the last time
+  var words = { "layout-tv": true }; // the classes the conditions are about
+
+  function holds(el, part) {
+    if (part[0] === " " || part[0] === ">") return !!el.querySelector(":scope " + part[0] + " " + part[1]);
+    for (var other = el.nextElementSibling; other; other = part[0] === "~" ? other.nextElementSibling : null) {
+      if (other.matches(part[1])) return true;
+    }
+    return false;
+  }
+
+  // From the content up to the element: most conditions find nothing, and cost one search
+  function found(rule) {
+    var all = new Set();
+    rule.parts.forEach(function (part) {
+      if (part[0] === "+" || part[0] === "~") {
+        document.querySelectorAll(rule.subject).forEach(function (el) { if (holds(el, part)) all.add(el); });
+        return;
+      }
+      var single = back(part[1], part[1].length, " >+~") === -1;
+      document.querySelectorAll(rule.subject + " " + part[0] + " " + part[1]).forEach(function (inside) {
+        for (var el = inside.parentElement; el; el = el.parentElement) {
+          if (!all.has(el) && el.matches(rule.subject) && (single && part[0] === " " || holds(el, part))) all.add(el);
+          if (single && part[0] === ">") return;
+        }
+      });
+    });
+    return all;
+  }
+
+  // Whether the page has anything with the first class or id of a selector
+  function present(selector, seen) {
+    var name = (/^[a-z]*([.#])([\w-]+)/.exec(selector) || []);
+    if (!name[2]) return true;
+    var key = name[1] + name[2];
+    if (!(key in seen)) seen[key] = name[1] === "#" ? !!document.getElementById(name[2]) : document.getElementsByClassName(name[2]).length > 0;
+    return seen[key];
+  }
+
+  function markAll(watched) {
+    var seen = {};
+    watched.forEach(function (rule) {
+      if (rule.broken) return;
+      try {
+        var possible = present(rule.subject, seen) && rule.parts.some(function (part) { return present(part[1], seen); });
+        if (!possible && !(rule.marked && rule.marked.size)) return;
+        var all = possible ? found(rule) : new Set();
+        if (rule.marked) rule.marked.forEach(function (el) { if (!all.has(el)) el.removeAttribute(rule.name); });
+        all.forEach(function (el) { if (!el.hasAttribute(rule.name)) el.setAttribute(rule.name, ""); });
+        rule.marked = all;
+      } catch (e) {
+        rule.broken = true; // uses something else this browser does not know
+      }
+    });
+  }
+
+  function load(address) {
+    var theme = themes[address] = {};
+    fetch(address).then(function (answer) { return answer.ok ? answer.text() : ""; }).then(function (css) {
+      if (css.indexOf(":has(") === -1) return;
+      var result = translate(css, address);
+      theme.watched = result.watched;
+      theme.watched.forEach(function (rule) {
+        (rule.subject + rule.parts.join()).replace(/\.([\w-]+)/g, function (all, name) { words[name] = true; });
+      });
+      theme.style = document.createElement("style");
+      theme.style.textContent = result.css;
+      theme.style.onload = function () { theme.ready = styles = true; update(); };
+      styles = true;
+      update();
+    }).catch(function () { /* the theme stays as this browser reads it */ });
+  }
+
+  // The custom CSS imports the theme: the translation goes right before it, and the import is
+  // turned off. Jellyfin takes that CSS away in the administration, and puts it back after.
+  function place() {
+    var owners = {};
+    Array.prototype.forEach.call(document.querySelectorAll("style"), function (style) {
+      if (style.media === "not all" || !style.sheet) return;
+      try {
+        Array.prototype.forEach.call(style.sheet.cssRules, function (rule) {
+          if (rule.type !== 3 || !rule.styleSheet || !rule.styleSheet.href) return; // 3: @import
+          var address = rule.styleSheet.href;
+          if (Object.keys(themes).some(function (known) { return themes[known].style === style; })) return;
+          (owners[address] = owners[address] || []).push({ style: style, sheet: rule.styleSheet });
+          if (!themes[address]) load(address);
+        });
+      } catch (e) { /* a stylesheet of another server */ }
+    });
+    var shown = [];
+    Object.keys(themes).forEach(function (address) {
+      var theme = themes[address], found = owners[address];
+      if (!theme.style) return;
+      if (theme.style.disabledByAbyss !== !found) {
+        theme.style.disabledByAbyss = !found;
+        theme.style.media = found ? "" : "not all";
+      }
+      if (!found) return;
+      var last = found[found.length - 1].style;
+      if (!theme.style.isConnected || !(theme.style.compareDocumentPosition(last) & 4)) { // 4: comes after
+        theme.ready = false;
+        found[0].style.parentNode.insertBefore(theme.style, found[0].style);
+      }
+      if (theme.ready) found.forEach(function (owner) { if (!owner.sheet.disabled) owner.sheet.disabled = true; });
+      shown.push(theme);
+    });
+    if (shown.length > active.length) content = true;
+    return shown;
+  }
+
+  function update() {
+    clearTimeout(timer);
+    timer = 0;
+    if (!root.classList.contains("layout-tv") || !(styles || content)) return;
+    var started = performance.now();
+    if (styles) active = place();
+    if (content) active.forEach(function (theme) { markAll(theme.watched); });
+    styles = content = false;
+    var now = performance.now();
+    next = now + Math.min(400, Math.max(50, (now - started) * 10));
+  }
+
+  // At once when possible: Jellyfin scrolls to the button in use just after it shows a page
+  function changed() {
+    if (timer) return;
+    var wait = next - performance.now();
+    if (wait <= 0) update();
+    else timer = setTimeout(update, wait);
+  }
+
+  // Moving from one title to the next, or a picture that shows up, changes nothing here
+  function matters(record) {
+    var target = record.target;
+    if (record.type === "childList") {
+      var nodes = Array.from(record.addedNodes).concat(Array.from(record.removedNodes));
+      nodes.forEach(function (node) { if (node.nodeName === "STYLE") styles = true; });
+      return nodes.some(function (node) { return node.nodeType === 1 && node.nodeName !== "STYLE"; }) || !!(target.closest && target.closest("#itemDetailPage"));
+    }
+    if (target.nodeName === "STYLE") {
+      styles = true;
+      return false;
+    }
+    if (record.attributeName !== "class") return true;
+    var before = (record.oldValue || "").split(/\s+/), after = (target.getAttribute("class") || "").split(/\s+/);
+    function other(list) { return function (name) { return words[name] && list.indexOf(name) === -1; }; }
+    return before.some(other(after)) || after.some(other(before));
+  }
+
+  new MutationObserver(function (records) {
+    records.forEach(function (record) { if (matters(record)) content = true; });
+    if (styles || content) changed();
+  }).observe(root, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["class", "hidden", "disabled", "media"] });
+  document.addEventListener("load", function (event) {
+    if (event.target.nodeName !== "STYLE") return;
+    styles = true;
+    changed();
+  }, true);
+  ["input", "change"].forEach(function (type) {
+    document.addEventListener(type, function () { content = true; changed(); }, true);
+  });
+})();
+// --- End of older TVs ---
+
 (function () {
   var STYLE_ID = "abyss-spotlight-frame-style";
   var FRAME_CLASS = "featurediframe";
@@ -1444,6 +1708,26 @@
     root.classList.toggle(PERSON + "-plain", !url);
     arrange(page);
   }
+
+  // TVs: Jellyfin centres the button in use, which cuts the logo off when the page opens. When the
+  // buttons fit in the first screen, that screen stays whole.
+  var moved = 0; // counts what the user does, so that nothing moves under their hands
+  function keepTop(event) {
+    var button = event.target;
+    if (!root.classList.contains("layout-tv") || !button.closest || !button.closest("#itemDetailPage .mainDetailButtons")) return;
+    var before = moved;
+    // Jellyfin scrolls right after the focus, at once or over 270 ms; a slow TV is still filling the page
+    [0, 320, 1200].forEach(function (wait) {
+      setTimeout(function () {
+        if (moved !== before || document.activeElement !== button || !window.scrollY) return;
+        if (button.getBoundingClientRect().bottom + window.scrollY <= window.innerHeight * 0.92) window.scrollTo(0, 0);
+      }, wait);
+    });
+  }
+  ["keydown", "wheel", "pointerdown"].forEach(function (type) {
+    window.addEventListener(type, function () { moved++; }, { capture: true, passive: true });
+  });
+  window.addEventListener("focusin", keepTop, true);
 
   function giveUp() {
     root.classList.remove(GUARD, READY, IMAGE, PENDING, PERSON);
