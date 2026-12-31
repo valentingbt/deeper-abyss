@@ -4722,10 +4722,22 @@ html[lang^="de"].layout-tv #itemDetailPage:has(.btnReplay:not(.hide)) .btnPlay .
     color: #121212;
 }
 
-/* A remote has no hover: show which season button holds the focus */
-.layout-tv .abyss-season-tab:focus {
-    outline: 3px solid rgba(255, 255, 255, 0.9);
-    outline-offset: 2px;
+/* A remote has no hover: show which season button holds the focus, and leave the strip, which
+   cuts what goes beyond, the room for its ring. The buttons themselves stay where they were. */
+.layout-tv .abyss-season-tabs {
+    margin: -0.3em -0.5em 1em;
+    padding: 0.5em;
+}
+
+.layout-tv .abyss-season-tab:focus,
+.layout-tv .abyss-episodes-more:focus {
+    outline: 4px solid #fff !important;
+    outline-offset: 4px;
+}
+
+.layout-tv .abyss-season-tab-active:focus {
+    background: rgb(var(--abyss-accent));
+    color: #121212;
 }
 
 .abyss-episodes-collapsed .abyss-episode-extra {
@@ -4806,6 +4818,19 @@ html[lang^="de"].layout-tv #itemDetailPage:has(.btnReplay:not(.hide)) .btnPlay .
 .abyss-episodes .itemProgressBarForeground {
     height: 100%;
     background: rgb(var(--abyss-accent));
+}
+
+/* TVs: a frame around the picture of the episode in use, like the posters of the home page.
+   It fits in the padding of the row, which cuts what goes beyond. */
+.layout-tv .abyss-episodes .listItemImage:focus-within {
+    outline: 4px solid #fff;
+    outline-offset: 4px;
+}
+
+/* The buttons turn white but keep their size: they would cover the picture and the text */
+.layout-tv .abyss-episodes .paper-icon-button-light.show-focus:focus {
+    padding: 0.556em !important;
+    transform: none;
 }
 
 

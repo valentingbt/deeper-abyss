@@ -1037,7 +1037,8 @@
   function actionButton(cls, action, title, iconName) {
     var button = upgraded("button", "paper-icon-button-light");
     button.type = "button";
-    button.className = cls + " itemAction paper-icon-button-light";
+    // Added, not replaced: on TVs Jellyfin has just put "show-focus" there
+    button.classList.add(cls, "itemAction", "paper-icon-button-light");
     button.setAttribute("data-action", action);
     button.title = title;
     button.appendChild(icon(iconName));
@@ -1046,7 +1047,9 @@
 
   function episodeRow(api, episode) {
     var data = episode.UserData || {};
-    var row = el("div", "listItem listItem-largeImage listItem-withContentWrapper");
+    // focuscontainer-x: on TVs, left and right stay on this line. Without it Jellyfin goes to the
+    // nearest button in a straight line, often one above or below the list.
+    var row = el("div", "listItem listItem-largeImage listItem-withContentWrapper focuscontainer-x");
     row.setAttribute("data-action", "none");
     row.setAttribute("data-isfolder", "false");
     row.setAttribute("data-id", episode.Id);
