@@ -3616,11 +3616,46 @@ html:has(#loginPage:not(.hide)) .MuiAppBar-root + div[aria-hidden="true"] {
     margin: 4px;
 }
 
+/* The libraries that spotlight-loader.js adds between Home and Favorites. They look like the tabs
+   but are not .emby-tab-button, which Jellyfin counts. */
+.layout-tv .abyss-tab-library {
+    display: inline-block;
+    padding: 0.3em 1.2em;
+    margin: 4px;
+    border: 3px solid transparent;
+    border-radius: 50px;
+    background: transparent;
+    color: #999;
+    line-height: 1.25;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.layout-tv .abyss-tab-library .emby-button-foreground {
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.layout-tv .emby-button.abyss-tab-library.show-focus:focus {
+    background: transparent !important;
+    border-color: rgb(var(--abyss-accent));
+    color: rgb(var(--abyss-accent)) !important;
+    transform: none !important;
+}
+
 /* TV layout: keep the section tabs on their own row below the header.
    Pulled up into the header row (negative margin), the wider TV-sized pill
    covers the page title on the left and the header buttons on the right. */
 .layout-tv .headerTabs.sectionTabs {
     margin-top: 0 !important;
+}
+
+/* Jellyfin stops at 55% on TVs, for tabs inside the header row: too narrow for the libraries.
+   The bar sits right under the header, above the first line of the banner. */
+html.layout-tv body .headerTabs.sectionTabs {
+    max-width: 92vw;
+    padding-top: 0;
 }
 
 /* Tighter header so the extra tab row costs less vertical space */

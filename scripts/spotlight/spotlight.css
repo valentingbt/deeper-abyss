@@ -502,18 +502,18 @@ body {
 
 
 .tv-mode #content {
-	padding: 20vh 4.3vw 8vh;
+	padding: 20vh 4.3vw 6vh; /* the first line stays below the tabs */
 }
 
 .tv-mode #why {
-	margin-bottom: 20px;
+	margin-bottom: 16px;
 	font-size: 1.5rem;
 }
 
 .tv-mode #logo {
 	max-width: 60vw;
-	max-height: 170px;
-	margin-bottom: 44px;
+	max-height: 160px;
+	margin-bottom: 28px;
 }
 
 .tv-mode #title {
@@ -575,7 +575,7 @@ body {
 	height: 8px;
 }
 
-/* 720p TVs: the banner is about 500 px high, everything has to fit beside the tabs. */
+/* 720p TVs: the banner is about 500 px high, everything has to fit below the tabs. */
 @media (max-height: 600px) {
 	.tv-mode #content > * {
 		flex-shrink: 0;
@@ -583,19 +583,26 @@ body {
 
 	.tv-mode #content {
 		padding-top: 0;
-		padding-bottom: 7vh;
+		padding-bottom: 4vh;
+	}
+
+	.tv-mode #why {
+		margin-bottom: 10px;
 	}
 
 	.tv-mode #logo {
 		max-width: 34vw;
-		max-height: 100px;
-		margin-bottom: 16px;
+		max-height: 84px;
+		margin-bottom: 12px;
 	}
 
+	.tv-mode #title {
+		font-size: 2.6rem;
+	}
 
 	.tv-mode #plot {
 		-webkit-line-clamp: 2;
-		margin-bottom: 20px;
+		margin-bottom: 12px;
 	}
 
 	.tv-mode .btn {

@@ -937,6 +937,118 @@
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start);
 })();
+// Libraries in the tabs of the TV home page. On a computer Jellyfin lists the libraries at the
+// top; on TVs it only offers Home and Favorites there. They go between the two, with the names
+// and in the order the server gives for this user. Jellyfin finds its own tabs by their rank
+// among .emby-tab-button, so these have another class. Without the theme this does nothing.
+(function () {
+  "use strict";
+
+  var TAB = "abyss-tab-library";
+  var DRAWN = "data-abyss-libraries";
+  var known = {}; // what was shown last for each user: no gap when coming back
+  var run = 0;
+  var watched = null;
+
+  function homeBar() {
+    if (!document.documentElement.classList.contains("layout-tv")) return null;
+    return document.querySelector("#indexPage:not(.hide)") && document.querySelector(".headerTabs .emby-tabs-slider");
+  }
+
+  function clean(bar) {
+    Array.prototype.forEach.call(bar.querySelectorAll("." + TAB), function (tab) { tab.remove(); });
+    bar.removeAttribute(DRAWN);
+  }
+
+  function open(library) {
+    var router = window.Emby && window.Emby.Page;
+    if (router && router.getRouteUrl && router.show) router.show(router.getRouteUrl(library));
+    else location.hash = "#/list?parentId=" + library.Id + "&serverId=" + library.ServerId;
+  }
+
+  function tabFor(library) {
+    // Jellyfin registers its elements with the v0 polyfill: the type goes in as a string
+    var tab = document.createElement("button", "emby-button");
+    tab.setAttribute("is", "emby-button");
+    tab.setAttribute("type", "button");
+    tab.setAttribute("data-id", library.Id);
+    tab.classList.add(TAB);
+    var name = document.createElement("div");
+    name.classList.add("emby-button-foreground");
+    name.textContent = library.Name;
+    tab.appendChild(name);
+    tab.addEventListener("click", function () { open(library); });
+    return tab;
+  }
+
+  function draw(bar, libraries) {
+    var key = JSON.stringify(libraries.map(function (library) { return [library.Id, library.Name]; }));
+    if (bar.getAttribute(DRAWN) === key) return;
+    var home = bar.querySelector(".emby-tab-button");
+    if (!home) return;
+    var used = document.activeElement;
+    var usedId = used && used.classList.contains(TAB) ? used.getAttribute("data-id") : null;
+    clean(bar);
+    var next = home.nextSibling;
+    libraries.forEach(function (library) {
+      var tab = tabFor(library);
+      bar.insertBefore(tab, next);
+      if (library.Id === usedId) tab.focus();
+    });
+    bar.setAttribute(DRAWN, key);
+  }
+
+  // A bar wider than the screen follows the remote
+  function follow(event) {
+    var bar = event.currentTarget;
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    var tab = event.target.getBoundingClientRect(), box = bar.getBoundingClientRect();
+    bar.scrollLeft += tab.left + tab.width / 2 - box.left - box.width / 2;
+  }
+
+  function refresh(attempt) {
+    var token = ++run;
+    var bar = homeBar();
+    var api = window.ApiClient;
+    if (!bar || !api) {
+      var other = document.querySelector(".headerTabs .emby-tabs-slider");
+      if (other) clean(other);
+      return;
+    }
+    // The theme may still be loading: its mark says that the tabs will be styled
+    if (getComputedStyle(bar).getPropertyValue("--abyss-tabs-pill").trim() !== "1") {
+      if (attempt < 20) setTimeout(function () { if (token === run) refresh(attempt + 1); }, 500);
+      return;
+    }
+    var user = api.getCurrentUserId();
+    if (!user) return;
+    var who = api.serverId() + user;
+    if (known[who]) draw(bar, known[who]);
+    else clean(bar);
+    bar.addEventListener("focusin", follow);
+    api.getUserViews({}, user).then(function (result) {
+      known[who] = result.Items || [];
+      if (token === run && homeBar() === bar) draw(bar, known[who]);
+    }).catch(function () { /* the tabs of Jellyfin alone, or the libraries seen before */ });
+  }
+
+  // Jellyfin writes the bar again for each page, sometimes after "viewshow"
+  function watch() {
+    var tabs = document.querySelector(".headerTabs");
+    if (!tabs || tabs === watched) return;
+    watched = tabs;
+    new MutationObserver(function () { refresh(0); }).observe(tabs, { childList: true });
+  }
+
+  document.addEventListener("viewshow", function () {
+    watch();
+    refresh(0);
+  });
+  if (document.querySelector("#indexPage:not(.hide)")) {
+    watch();
+    refresh(0);
+  }
+})();
 // Episode list on the series page (desktop, TV and phone layouts), like streaming services do:
 // season buttons and the episodes of the chosen season replace the season posters.
 // Independent from the banner and the tab pill above. The rows reuse Jellyfin's own
