@@ -63,6 +63,21 @@ test('the facts under the logo read as text, in the order of the details pages',
   assert.match(css, /\.meta-age \{[^}]*border: 1px solid/);
 });
 
+test('TV apps: the banner asks the page around it, not the app that page is shown in', () => {
+  // The LG app shows Jellyfin in a frame of its own page, which the banner may not read.
+  const cut = (from, to) => script.slice(script.indexOf(from), script.indexOf(to));
+  const functions = cut('function isTvLayout()', 'const tvMode =') + cut('function normalizeAddress(', 'function getAuth(') + cut('function navigateTo(', '// Jellyfin prepares each size');
+  const location = { protocol: 'http:', host: 'tv.test:8096', origin: 'http://tv.test:8096', pathname: '/jellyfin/web/', hash: '#/home' };
+  const parent = { location, document: { documentElement: { classList: { contains: name => name === 'layout-tv' } } } };
+  const window = { parent, location: { origin: location.origin, hash: '' }, get top() { throw new Error('another origin'); } };
+  const banner = vm.runInNewContext(`${functions}; ({ isTvLayout, getBaseUrl, navigateTo })`, { window, URL, localStorage: { getItem: () => null } });
+  assert.equal(banner.isTvLayout(), true);
+  assert.equal(banner.getBaseUrl(), 'http://tv.test:8096/jellyfin');
+  banner.navigateTo('#/details?id=1');
+  assert.equal(location.hash, '#/details?id=1');
+  assert.doesNotMatch(script, /window\.top\b/);
+});
+
 test('TVs: the banner knows it is on a TV and lets the remote in and out', () => {
   // Jellyfin puts the layout class on <html>.
   assert.match(script, /documentElement\.classList\.contains\('layout-tv'\)/);

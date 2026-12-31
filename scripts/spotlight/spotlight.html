@@ -151,8 +151,8 @@
 
 			function isTvLayout() {
 				try {
-					// Jellyfin puts the layout class on <html>, not on <body>.
-					return window.top.document.documentElement.classList.contains('layout-tv');
+					// Jellyfin puts the layout class on <html>, not on <body>. The parent, never the top window: TV apps show Jellyfin in a frame.
+					return window.parent.document.documentElement.classList.contains('layout-tv');
 				} catch {
 					return false;
 				}
@@ -271,7 +271,7 @@
 
 			function getBaseUrl() {
 				try {
-					const loc = window.top.location;
+					const loc = window.parent.location;
 					const match = loc.pathname.match(/^(.*?)\/web\b/);
 					return normalizeAddress(`${loc.protocol}//${loc.host}${match ? match[1] : ''}`);
 				} catch {
@@ -319,7 +319,7 @@
 			}
 
 			function navigateTo(route) {
-				try { window.top.location.hash = route; }
+				try { window.parent.location.hash = route; }
 				catch { window.location.hash = route; }
 			}
 
